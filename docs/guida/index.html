@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPCdad - Guida Completa al Toolkit OPC UA per VB.NET</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="sidebar">
+    <h2>OPCdad</h2>
+    <a href="#introduzione">1. Introduzione</a>
+    <a href="#cosaopcua">2. Cos'e OPC UA</a>
+    <a class="sub" href="#opcua-clientserver">Client / Server</a>
+    <a class="sub" href="#opcua-modellodati">Modello dati</a>
+    <a href="#struttura">3. Struttura del Progetto</a>
+    <a class="sub" href="#struttura-libreria">Libreria OPCdad</a>
+    <a class="sub" href="#struttura-app">App OPCdadApp</a>
+    <a href="#compilare">4. Compilare e Avviare</a>
+    <a href="#configplc">5. Configurazione PLC</a>
+    <a href="#xmlnodeset">6. Il File OPCUA.xml</a>
+    <a href="#certificati">7. Certificati OPC UA</a>
+    <a class="sub" href="#cert-autoaccept">Auto-accept (test)</a>
+    <a class="sub" href="#cert-produzione">Produzione</a>
+    <a href="#connessione">8. Prima Connessione</a>
+    <a href="#browse">9. Navigare l'Address Space</a>
+    <a href="#lettura">10. Leggere Variabili</a>
+    <a class="sub" href="#lettura-singola">Lettura singola</a>
+    <a class="sub" href="#lettura-batch">Lettura batch e chunking</a>
+    <a href="#scrittura">11. Scrivere Variabili</a>
+    <a href="#subscription">12. Subscription</a>
+    <a href="#modellodati">13. Modello Dati PLC</a>
+    <a class="sub" href="#udt-stazione">UDT_Stazione</a>
+    <a href="#mappingtipi">14. Mapping Tipi</a>
+    <div class="divider"></div>
+    <h2>API Reference</h2>
+    <a href="#api-toolkit">OPCdadToolkit</a>
+    <a href="#api-certmanager">OpcCertificateManager</a>
+    <a href="#api-connmanager">OpcConnectionManager</a>
+    <a href="#api-browser">OpcBrowser</a>
+    <a href="#api-readwriter">OpcReadWriter</a>
+    <a href="#api-subscription">OpcSubscriptionManager</a>
+    <a href="#api-diagnostics">OpcDiagnostics</a>
+    <a href="#api-typehelper">OpcTypeHelper</a>
+    <a href="#api-nodesetreader">NodeSetReader</a>
+    <div class="divider"></div>
+    <h2>Altro</h2>
+    <a href="#integrazione">Usare OPCdad nel tuo progetto</a>
+    <a href="#troubleshooting">Risoluzione Problemi</a>
+</nav>
+
+<main class="content">
+
+<!-- ============================================================ -->
+<!-- 1. INTRODUZIONE                                              -->
+<!-- ============================================================ -->
+<h1>OPCdad - Guida Completa al Toolkit OPC UA per VB.NET</h1>
+<p>Benvenuto nella guida di <strong>OPCdad</strong>, un toolkit completo per comunicare via OPC UA con PLC Siemens S7-1500 (e qualsiasi altro server OPC UA) usando VB.NET, WPF e .NET 10.</p>
+<p>Questa guida e pensata per chi conosce bene VB.NET ma si avvicina per la prima volta al mondo OPC UA. Partiremo dai concetti fondamentali e arriveremo fino all'uso avanzato di ogni modulo della libreria.</p>
+
+<h2 id="introduzione">1. Introduzione</h2>
+<p>Il progetto OPCdad e composto da due parti:</p>
+<ul>
+    <li><strong>OPCdad</strong> (libreria): un toolkit riutilizzabile che incapsula tutte le operazioni OPC UA in classi documentate e semplici da usare. Puoi referenziarlo in qualsiasi progetto VB.NET.</li>
+    <li><strong>OPCdadApp</strong> (applicazione): un'applicazione WPF di esempio che dimostra come usare la libreria OPCdad per connettersi a un PLC Siemens, navigare le variabili, leggerle, scriverle e monitorarle in tempo reale.</li>
+</ul>
+<h3>Prerequisiti</h3>
+<ul>
+    <li><strong>Visual Studio 2022</strong> (o superiore) con workload ".NET Desktop Development"</li>
+    <li><strong>.NET 10 SDK</strong> installato (verifica con <code>dotnet --version</code>)</li>
+    <li>Rete raggiungibile verso il PLC Siemens S7-1500 (indirizzo predefinito: <code>192.168.0.1</code>)</li>
+    <li>TIA Portal V17+ con server OPC UA abilitato sul PLC</li>
+</ul>
+
+<!-- ============================================================ -->
+<!-- 2. COS'E OPC UA                                              -->
+<!-- ============================================================ -->
+<h2 id="cosaopcua">2. Cos'e OPC UA</h2>
+<p><strong>OPC UA</strong> (Open Platform Communications Unified Architecture) e uno standard industriale aperto per la comunicazione tra macchine, sensori, PLC e sistemi software. E nato per sostituire il vecchio OPC Classic (basato su COM/DCOM) con un protocollo moderno, sicuro e indipendente dalla piattaforma.</p>
+
+<p>In parole semplici: OPC UA e un "linguaggio comune" che permette al tuo programma VB.NET di parlare con un PLC Siemens (o con qualsiasi dispositivo industriale) senza dover conoscere i dettagli del protocollo del singolo produttore. Pensa a OPC UA come a una "presa universale" per l'automazione industriale.</p>
+
+<p>Le caratteristiche principali di OPC UA sono:</p>
+<ul>
+    <li><strong>Indipendente dalla piattaforma</strong>: funziona su Windows, Linux, macOS, dispositivi embedded</li>
+    <li><strong>Sicurezza integrata</strong>: certificati X.509 per autenticazione, crittografia del canale, firma dei messaggi</li>
+    <li><strong>Modello dati ricco</strong>: non e un semplice "leggi/scrivi variabile", ma un vero e proprio modello a oggetti con gerarchie, tipi, metodi e relazioni</li>
+    <li><strong>Subscription</strong>: il server puo notificare automaticamente il client quando un valore cambia, senza dover fare polling continuo</li>
+    <li><strong>Discovery</strong>: il client puo scoprire automaticamente i server disponibili in rete e i loro endpoint</li>
+</ul>
+
+<h3 id="opcua-clientserver">Architettura Client / Server</h3>
+<p>OPC UA funziona con un modello <strong>client/server</strong>:</p>
+<ul>
+    <li><strong>Il Server</strong> e il dispositivo che espone i dati. Nel nostro caso, e il PLC Siemens S7-1500. Il server OPC UA e integrato nella CPU del PLC e viene abilitato da TIA Portal.</li>
+    <li><strong>Il Client</strong> e il programma che si connette al server per leggere, scrivere e monitorare i dati. Nel nostro caso, e la nostra applicazione VB.NET che usa la libreria OPCdad.</li>
+</ul>
+<p>La comunicazione avviene su TCP/IP, tipicamente sulla porta <strong>4840</strong>. L'URL di connessione ha la forma: <code>opc.tcp://192.168.0.1:4840</code>.</p>
+<p>Il flusso tipico e:</p>
+<ol>
+    <li>Il client si connette al server specificando l'URL dell'endpoint</li>
+    <li>Client e server si scambiano i certificati per autenticarsi</li>
+    <li>Viene creata una <strong>sessione</strong> (Session) che mantiene lo stato della connessione</li>
+    <li>Il client naviga l'<strong>Address Space</strong> del server per scoprire le variabili disponibili</li>
+    <li>Il client legge, scrive o sottoscrive le variabili di interesse</li>
+    <li>Un meccanismo di <strong>KeepAlive</strong> mantiene la sessione attiva</li>
+    <li>Se la connessione cade, il client puo riconnettersi automaticamente</li>
+</ol>
+
+<h3 id="opcua-modellodati">Il Modello Dati OPC UA</h3>
+<p>In OPC UA, tutto e un <strong>nodo</strong> (Node). I nodi sono organizzati in una struttura ad albero chiamata <strong>Address Space</strong>. Ogni nodo ha:</p>
+<ul>
+    <li><strong>NodeId</strong>: identificatore univoco del nodo nel server (es. <code>ns=2;i=7</code> dove <code>ns</code> e il namespace index e <code>i</code> e l'identificatore numerico)</li>
+    <li><strong>BrowseName</strong>: nome utilizzato per navigare l'albero</li>
+    <li><strong>DisplayName</strong>: nome leggibile per l'utente</li>
+    <li><strong>NodeClass</strong>: il tipo di nodo</li>
+</ul>
+<p>Le classi di nodo principali sono:</p>
+<table>
+    <tr><th>NodeClass</th><th>Descrizione</th><th>Esempio</th></tr>
+    <tr><td><strong>Object</strong></td><td>Contenitore che raggruppa altri nodi</td><td>La cartella "Linea" che contiene le variabili di esempio</td></tr>
+    <tr><td><strong>Variable</strong></td><td>Contiene un valore leggibile (e opzionalmente scrivibile)</td><td>La variabile <code>PLC_RUN</code> di tipo Boolean</td></tr>
+    <tr><td><strong>DataType</strong></td><td>Definisce un tipo di dato (struttura, enumerazione)</td><td>La definizione di <code>UDT_Stazione</code> con i suoi 12 campi</td></tr>
+    <tr><td><strong>Method</strong></td><td>Un metodo invocabile sul server</td><td>Meno comune nei PLC Siemens</td></tr>
+</table>
+
+<div class="note">
+    <strong>Analogia VB.NET:</strong> Pensa all'Address Space come a un <strong>TreeView</strong> dove gli <strong>Object</strong> sono le cartelle, le <strong>Variable</strong> sono le proprieta con un valore, e i <strong>DataType</strong> sono le definizioni delle classi/strutture.
+</div>
+
+<!-- ============================================================ -->
+<!-- 3. STRUTTURA DEL PROGETTO                                    -->
+<!-- ============================================================ -->
+<h2 id="struttura">3. Struttura del Progetto</h2>
+<p>Il progetto e organizzato in modo pulito con una chiara separazione tra la libreria riutilizzabile e l'applicazione di esempio:</p>
+
+<pre><code>OPCdad/
+  OPCdad.sln                          # Solution Visual Studio
+  src/
+    OPCdad/                            # Libreria toolkit (class library)
+      OPCdadToolkit.vb                 # Classe facade principale
+      Certificates/
+        OpcCertificateManager.vb       # Gestione certificati X.509
+      Connection/
+        OpcConnectionManager.vb        # Connessione, riconnessione, discovery
+      Browse/
+        OpcBrowser.vb                  # Navigazione address space
+      ReadWrite/
+        OpcReadWriter.vb               # Lettura e scrittura con chunking
+      Subscription/
+        OpcSubscriptionManager.vb      # Monitoraggio real-time
+      Diagnostics/
+        OpcDiagnostics.vb              # Diagnostica server
+      Helpers/
+        OpcTypeHelper.vb               # Conversione tipi Siemens/CLR
+      NodeSet/
+        NodeSetReader.vb               # Parser file NodeSet XML
+    OPCdadApp/                         # Applicazione WPF di esempio
+      Application.xaml + .vb           # Entry point WPF
+      OPCdadApp.vbproj                 # File progetto
+      Pages/
+        MainWindow.xaml + .vb          # Finestra principale
+        CertificateWindow.xaml + .vb   # Gestione certificati UI
+      Models/
+        NodeInfo.vb                    # Metadati nodo OPC UA
+      Config/
+        AppConfig.vb                   # Configurazione endpoint, timeout, percorsi
+      OpcUa/
+        NodeSetParser.vb               # Parsing OPCUA.xml per la UI
+      Utils/
+        Logger.vb                      # Logging con eventi per UI
+  docs/
+    OPCUA.xml                          # NodeSet di esempio
+    guida/
+      index.html                       # Questa guida
+      style.css                        # Stile della guida</code></pre>
+
+<h3 id="struttura-libreria">La Libreria OPCdad</h3>
+<p>Il cuore del progetto e la libreria <strong>OPCdad</strong>, che vive nel namespace <code>OPCdad</code> e nei suoi sotto-namespace:</p>
+<table>
+    <tr><th>Namespace</th><th>Classe principale</th><th>Responsabilita</th></tr>
+    <tr><td><code>OPCdad</code></td><td><code>OPCdadToolkit</code></td><td>Facade unificata: punto di accesso a tutte le funzionalita</td></tr>
+    <tr><td><code>OPCdad.Certificates</code></td><td><code>OpcCertificateManager</code></td><td>Gestione certificati X.509, store, import/export</td></tr>
+    <tr><td><code>OPCdad.Connection</code></td><td><code>OpcConnectionManager</code></td><td>Connessione, riconnessione automatica, discovery</td></tr>
+    <tr><td><code>OPCdad.Browse</code></td><td><code>OpcBrowser</code></td><td>Navigazione dell'address space del server</td></tr>
+    <tr><td><code>OPCdad.ReadWrite</code></td><td><code>OpcReadWriter</code></td><td>Lettura e scrittura variabili con chunking</td></tr>
+    <tr><td><code>OPCdad.Subscription</code></td><td><code>OpcSubscriptionManager</code></td><td>Subscription e monitoraggio real-time</td></tr>
+    <tr><td><code>OPCdad.Diagnostics</code></td><td><code>OpcDiagnostics</code></td><td>Stato server, info sessione, ping</td></tr>
+    <tr><td><code>OPCdad.Helpers</code></td><td><code>OpcTypeHelper</code></td><td>Conversione tipi Siemens &harr; OPC UA &harr; CLR</td></tr>
+    <tr><td><code>OPCdad.NodeSet</code></td><td><code>NodeSetReader</code></td><td>Parser file NodeSet XML esportati da TIA Portal</td></tr>
+</table>
+
+<h3 id="struttura-app">L'Applicazione OPCdadApp</h3>
+<p>L'applicazione <strong>OPCdadApp</strong> e un esempio completo in WPF che mostra come usare la libreria. I suoi namespace sono:</p>
+<table>
+    <tr><th>Namespace</th><th>Contenuto</th></tr>
+    <tr><td><code>OPCdadApp</code></td><td>Entry point (<code>Application.xaml.vb</code>)</td></tr>
+    <tr><td><code>OPCdadApp.Pages</code></td><td>Finestre WPF: <code>MainWindow</code>, <code>CertificateWindow</code></td></tr>
+    <tr><td><code>OPCdadApp.Models</code></td><td>Classi dati: <code>NodeInfo</code></td></tr>
+    <tr><td><code>OPCdadApp.Config</code></td><td>Configurazione: endpoint, timeout, percorsi file</td></tr>
+    <tr><td><code>OPCdadApp.OpcUa</code></td><td>Parser NodeSet per la UI</td></tr>
+    <tr><td><code>OPCdadApp.Utils</code></td><td>Logging</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<!-- 4. COMPILARE E AVVIARE                                       -->
+<!-- ============================================================ -->
+<h2 id="compilare">4. Compilare e Avviare</h2>
+<p>Hai due opzioni per compilare il progetto:</p>
+
+<h3>Opzione 1: Visual Studio</h3>
+<ol>
+    <li>Clona il repository</li>
+    <li>Apri <code>OPCdad.sln</code> in Visual Studio 2022</li>
+    <li>Visual Studio scarica automaticamente i pacchetti NuGet della OPC Foundation</li>
+    <li>Premi <code>Ctrl+Shift+B</code> per compilare</li>
+    <li>Premi <code>F5</code> per avviare in debug (assicurati che <code>OPCdadApp</code> sia il progetto di avvio)</li>
+</ol>
+
+<h3>Opzione 2: Riga di comando</h3>
+<pre><code># Posizionati nella directory del progetto
+cd OPCdad
+
+# Ripristina i pacchetti NuGet
+dotnet restore
+
+# Compila l'intera solution
+dotnet build
+
+# Avvia l'applicazione di esempio
+dotnet run --project src/OPCdadApp</code></pre>
+
+<div class="note">
+    <strong>Pacchetti NuGet richiesti:</strong> Il progetto dipende dai pacchetti ufficiali della OPC Foundation, in particolare <code>OPCFoundation.NetStandard.Opc.Ua.Client</code>. Vengono scaricati automaticamente al primo <code>dotnet restore</code>.
+</div>
+
+<!-- ============================================================ -->
+<!-- 5. CONFIGURAZIONE PLC SIEMENS                                -->
+<!-- ============================================================ -->
+<h2 id="configplc">5. Configurazione PLC Siemens</h2>
+<p>Prima di poter comunicare con il PLC, devi abilitare il server OPC UA nella CPU S7-1500 tramite TIA Portal. Ecco i passaggi:</p>
+
+<h3>Abilitare il server OPC UA</h3>
+<ol>
+    <li>Apri il progetto in <strong>TIA Portal V17</strong> (o superiore)</li>
+    <li>Vai nelle <strong>Proprieta della CPU</strong> &rarr; scheda <strong>OPC UA</strong></li>
+    <li>Spunta <strong>"Attiva server OPC UA"</strong></li>
+    <li>Configura la porta (predefinita: <strong>4840</strong>)</li>
+    <li>In <strong>"Interfacce Server"</strong> crea una nuova interfaccia</li>
+    <li>Seleziona le variabili che vuoi esporre via OPC UA (i DB, le variabili globali, ecc.)</li>
+    <li>Per ogni variabile, imposta i permessi di accesso:
+        <ul>
+            <li><strong>Lettura</strong>: il client puo leggere il valore</li>
+            <li><strong>Scrittura</strong>: il client puo modificare il valore</li>
+        </ul>
+    </li>
+    <li>Scarica il progetto nel PLC</li>
+</ol>
+
+<h3>Esportare il file NodeSet XML</h3>
+<ol>
+    <li>In TIA Portal, vai su <strong>Interfacce Server</strong></li>
+    <li>Clicca con il tasto destro sull'interfaccia &rarr; <strong>Esporta</strong></li>
+    <li>Salva il file con estensione <code>.xml</code> (nel nostro progetto si chiama <code>OPCUA.xml</code>)</li>
+    <li>Copia il file nella cartella <code>docs/</code> del progetto</li>
+</ol>
+
+<div class="note">Il file <code>OPCUA.xml</code> incluso nel progetto è un <strong>esempio inventato</strong>: una linea con tre stazioni, 53 variabili. Serve per i test e per provare l'app; con il tuo PLC va sostituito dal NodeSet che esporti tu.</div>
+
+<div class="warning">
+    <strong>Attenzione:</strong> Se il PLC non ha il server OPC UA abilitato, non sara possibile connettersi. Assicurati di scaricare il progetto TIA nel PLC dopo aver abilitato il server.
+</div>
+
+<!-- ============================================================ -->
+<!-- 6. IL FILE OPCUA.XML                                         -->
+<!-- ============================================================ -->
+<h2 id="xmlnodeset">6. Il File OPCUA.xml</h2>
+<p>Il file <code>OPCUA.xml</code> e un file <strong>UANodeSet</strong> che segue lo standard della OPC Foundation. Viene esportato da TIA Portal e descrive tutte le variabili che il PLC espone via OPC UA.</p>
+
+<p>Perche e importante? Perche ti permette di conoscere <strong>offline</strong> (senza essere connesso al PLC) tutte le variabili disponibili, i loro tipi, le strutture dati e i permessi. La libreria OPCdad include un parser (<code>NodeSetReader</code>) che legge questo file e lo trasforma in oggetti VB.NET facili da usare.</p>
+
+<h3>Cosa contiene il file</h3>
+<p>Il file XML ha una struttura precisa:</p>
+
+<table>
+    <tr><th>Sezione</th><th>Descrizione</th><th>Esempio</th></tr>
+    <tr><td><strong>NamespaceUris</strong></td><td>I namespace del server OPC UA</td><td><code>http://www.siemens.com/simatic-s7-opcua</code></td></tr>
+    <tr><td><strong>Aliases</strong></td><td>Mapping tra nomi tipo leggibili e NodeId</td><td>BOOL &rarr; i=1, INT &rarr; i=4, REAL &rarr; i=10</td></tr>
+    <tr><td><strong>UADataType</strong></td><td>Definizioni delle strutture dati (UDT)</td><td>UDT_Stazione con 12 campi</td></tr>
+    <tr><td><strong>UAObject</strong></td><td>Contenitori (cartelle) nell'address space</td><td>"Linea" che raggruppa le variabili</td></tr>
+    <tr><td><strong>UAVariable</strong></td><td>Le variabili vere e proprie con NodeId, tipo, permessi</td><td>53 variabili nel file di esempio</td></tr>
+</table>
+
+<p>Ogni <code>UAVariable</code> nel file contiene anche un'estensione Siemens chiamata <strong>VariableMapping</strong> che indica il percorso della variabile nel programma PLC. Per esempio: <code>"Linea"."Stazione"[0]."Pronta"</code> indica che la variabile <code>Pronta</code> si trova nell'array <code>Stazione</code> alla posizione 0, dentro il DB <code>Linea</code>.</p>
+
+<!-- ============================================================ -->
+<!-- 7. CERTIFICATI OPC UA                                        -->
+<!-- ============================================================ -->
+<h2 id="certificati">7. Certificati OPC UA</h2>
+<p>OPC UA usa certificati <strong>X.509</strong> per garantire che client e server siano chi dicono di essere (autenticazione) e che i dati viaggino cifrati (crittografia). Questo e uno dei punti che spesso confonde chi viene dal mondo VB.NET e non ha mai lavorato con OPC UA, ma e piu semplice di quanto sembri.</p>
+
+<h3>Come funzionano</h3>
+<p>Il meccanismo e simile a HTTPS per i siti web:</p>
+<ol>
+    <li>Il client ha un suo certificato (generato automaticamente dalla libreria)</li>
+    <li>Il server (PLC) ha il suo certificato (generato da TIA Portal)</li>
+    <li>Quando il client si connette, client e server si scambiano i certificati</li>
+    <li>Ciascuno verifica se il certificato dell'altro e "fidato" (trusted)</li>
+    <li>Se si, la comunicazione procede; se no, viene rifiutata</li>
+</ol>
+
+<p>La libreria OPCdad gestisce automaticamente i certificati tramite <code>OpcCertificateManager</code>. I certificati vengono salvati in una struttura di directory:</p>
+<pre><code>certificates/
+  own/
+    certs/       # Il certificato della tua applicazione (.der)
+    private/     # La chiave privata (.pfx)
+  trusted/
+    certs/       # Certificati dei server che consideri fidati
+  issuer/
+    certs/       # Certificati delle autorita di certificazione (CA)
+  rejected/
+    certs/       # Certificati rifiutati (da esaminare)</code></pre>
+
+<h3 id="cert-autoaccept">Per test: Auto-accept</h3>
+<p>Durante lo sviluppo e i test, puoi abilitare l'<strong>auto-accettazione</strong> dei certificati. In questo modo il client accetta qualsiasi certificato server senza verifiche:</p>
+<pre><code>Dim toolkit As New OPCdadToolkit()
+toolkit.AutoAcceptCertificates = True   ' Accetta tutto (solo per test!)
+Await toolkit.InitializeAsync()
+Await toolkit.ConnectAsync("opc.tcp://192.168.0.1:4840")</code></pre>
+<p>La libreria genera automaticamente un certificato self-signed per la tua applicazione. Non devi fare nient'altro: basta avviare e connettersi.</p>
+
+<h3 id="cert-produzione">Per produzione</h3>
+<p>In un ambiente di produzione, devi scambiare manualmente i certificati tra client e server:</p>
+<ol>
+    <li>La libreria genera il certificato dell'applicazione in <code>certificates/own/</code></li>
+    <li>Esporta il certificato dell'app (puoi usare il pulsante "Esporta" nella finestra Certificati dell'OPCdadApp, oppure <code>OpcCertificateManager.ExportCertificate()</code>)</li>
+    <li>Importa il certificato dell'app nei <strong>certificati trusted del PLC</strong> tramite TIA Portal</li>
+    <li>Importa il certificato del PLC nei <strong>certificati trusted dell'app</strong> (pulsante "Importa" o <code>OpcCertificateManager.ImportCertificateAsync()</code>)</li>
+    <li>Disabilita l'auto-accettazione: <code>toolkit.AutoAcceptCertificates = False</code></li>
+</ol>
+
+<div class="danger">
+    <strong>Sicurezza:</strong> In produzione, disabilita <strong>sempre</strong> l'auto-accettazione dei certificati. Con auto-accept attivo, un attaccante potrebbe inserirsi tra il tuo client e il PLC (attacco man-in-the-middle) e leggere o modificare i dati.
+</div>
+
+<!-- ============================================================ -->
+<!-- 8. PRIMA CONNESSIONE                                         -->
+<!-- ============================================================ -->
+<h2 id="connessione">8. Prima Connessione</h2>
+<p>Vediamo passo-passo come stabilire la prima connessione con il PLC.</p>
+
+<h3>Con l'applicazione OPCdadApp</h3>
+<ol>
+    <li>Avvia l'applicazione con <code>dotnet run --project src/OPCdadApp</code></li>
+    <li>Nel campo <strong>Endpoint</strong> inserisci l'URL del PLC: <code>opc.tcp://192.168.0.1:4840</code></li>
+    <li>Seleziona Security Mode: <strong>None</strong> (per il primo test)</li>
+    <li>Clicca <strong>Connetti</strong></li>
+    <li>Il LED diventa verde se la connessione riesce</li>
+</ol>
+
+<h3>Da codice VB.NET</h3>
+<pre><code>Imports OPCdad
+
+' Crea e configura il toolkit
+Dim toolkit As New OPCdadToolkit()
+toolkit.ApplicationName = "MiaPrimaApp"
+toolkit.AutoAcceptCertificates = True
+
+' Inizializza (crea certificato e configurazione)
+Await toolkit.InitializeAsync()
+
+' Gestisci eventi
+AddHandler toolkit.Connected, Sub(s, e)
+    Console.WriteLine("Connesso al PLC!")
+End Sub
+AddHandler toolkit.Disconnected, Sub(s, e)
+    Console.WriteLine("Disconnesso dal PLC")
+End Sub
+AddHandler toolkit.LogMessage, Sub(s, msg)
+    Console.WriteLine($"[LOG] {msg}")
+End Sub
+
+' Connetti
+Await toolkit.ConnectAsync("opc.tcp://192.168.0.1:4840")
+
+' Verifica connessione
+If toolkit.IsConnected Then
+    Console.WriteLine("Tutto OK! Siamo connessi.")
+End If
+
+' ... usa il toolkit ...
+
+' Disconnetti quando hai finito
+Await toolkit.DisconnectAsync()</code></pre>
+
+<div class="note">
+    <strong>Nota:</strong> <code>InitializeAsync()</code> va chiamato una sola volta all'avvio dell'applicazione. Crea la configurazione OPC UA e il certificate store. Dopo l'inizializzazione, puoi connetterti e disconnetterti quante volte vuoi.
+</div>
+
+<!-- ============================================================ -->
+<!-- 9. NAVIGARE L'ADDRESS SPACE                                  -->
+<!-- ============================================================ -->
+<h2 id="browse">9. Navigare l'Address Space</h2>
+<p>Una volta connesso al PLC, puoi esplorare l'<strong>Address Space</strong> per scoprire tutte le variabili disponibili. E come navigare un albero di cartelle e file, dove le cartelle sono gli <strong>Object</strong> e i file sono le <strong>Variable</strong>.</p>
+
+<h3>Con l'applicazione OPCdadApp</h3>
+<p>Il tab <strong>Naviga</strong> mostra l'albero delle variabili caricate dal file OPCUA.xml. Cliccando su una variabile, i dettagli appaiono nel pannello destro (NodeId, tipo, mapping Siemens, access level). Puoi cliccare "Aggiungi a Monitor" per iniziare a leggere i valori in tempo reale.</p>
+
+<h3>Da codice VB.NET</h3>
+<pre><code>' Naviga i figli della root (Objects folder)
+Dim figli = toolkit.Browser.Browse()
+For Each ref In figli
+    Console.WriteLine($"{ref.DisplayName.Text} ({ref.NodeClass})")
+Next
+
+' Naviga ricorsivamente fino a 4 livelli di profondita
+Dim albero = toolkit.Browser.BrowseTree(maxDepth:=4)
+For Each nodo In albero
+    Dim indent = New String(" "c, nodo.Depth * 2)
+    Console.WriteLine($"{indent}{nodo.DisplayName} [{nodo.NodeClass}]")
+Next
+
+' Cerca un nodo specifico per percorso
+Dim nodeId = toolkit.Browser.FindNode("Objects/ServerInterfaces/X")
+If nodeId IsNot Nothing Then
+    Console.WriteLine($"Trovato: {nodeId}")
+End If
+
+' Leggi gli attributi dettagliati di un nodo
+Dim attrs = toolkit.Browser.ReadNodeAttributes(nodeId)
+Console.WriteLine($"DataType: {attrs.DataType}")
+Console.WriteLine($"AccessLevel: {attrs.AccessLevel}")
+Console.WriteLine($"Description: {attrs.Description}")</code></pre>
+
+<!-- ============================================================ -->
+<!-- 10. LEGGERE VARIABILI                                        -->
+<!-- ============================================================ -->
+<h2 id="lettura">10. Leggere Variabili</h2>
+<p>La lettura delle variabili e l'operazione piu comune. La libreria OPCdad offre diversi modi per leggere i valori dal PLC, tutti accessibili tramite <code>toolkit.Reader</code> (un'istanza di <code>OpcReadWriter</code>).</p>
+
+<h3 id="lettura-singola">Lettura singola</h3>
+<p>Leggi il valore di una singola variabile conoscendo il suo NodeId:</p>
+<pre><code>' Lettura con DataValue completo (include timestamp e status code)
+Dim dataValue = toolkit.Reader.ReadValue(NodeId.Parse("ns=2;i=7"))
+Console.WriteLine($"Valore: {dataValue.Value}")
+Console.WriteLine($"Timestamp: {dataValue.SourceTimestamp}")
+Console.WriteLine($"Status: {dataValue.StatusCode}")
+
+' Lettura tipizzata (casting automatico al tipo richiesto)
+Dim plcRun = toolkit.Reader.ReadValue(Of Boolean)(NodeId.Parse("ns=2;i=7"))
+Console.WriteLine($"PLC_RUN = {plcRun}")
+
+' Lettura specificando il NodeId come stringa
+Dim val = toolkit.Reader.ReadValue("ns=2;i=7")</code></pre>
+
+<h3 id="lettura-batch">Lettura batch e chunking</h3>
+<p>Quando devi leggere molte variabili, la lettura batch e molto piu efficiente della lettura singola ripetuta. La libreria suddivide automaticamente le richieste in blocchi (<strong>chunking</strong>) da 500 nodi per rispettare i limiti del server Siemens:</p>
+<pre><code>' Prepara la lista di NodeId
+Dim nodeIds As New List(Of NodeId) From {
+    NodeId.Parse("ns=2;i=3"),
+    NodeId.Parse("ns=2;i=4"),
+    NodeId.Parse("ns=2;i=5"),
+    NodeId.Parse("ns=2;i=7"),
+    NodeId.Parse("ns=2;i=9")
+}
+
+' Lettura batch: una sola chiamata per tutte le variabili
+' Se ci sono piu di 500 variabili, il chunking avviene automaticamente
+Dim valori = toolkit.Reader.ReadValues(nodeIds)
+
+' I risultati sono nello stesso ordine dei nodeIds
+For i = 0 To valori.Count - 1
+    Console.WriteLine($"{nodeIds(i)} = {valori(i).Value} [{valori(i).StatusCode}]")
+Next</code></pre>
+
+<div class="note">
+    <strong>Come funziona il chunking:</strong> Il PLC Siemens S7-1500 ha un limite di circa 500 nodi per singola chiamata Read. Se chiedi di leggere 1.200 variabili, la libreria fa automaticamente 3 chiamate da 500+500+200 nodi e riunisce i risultati in un'unica lista. Puoi cambiare la dimensione del blocco con <code>toolkit.Reader.MaxNodesPerRead = 300</code>.
+</div>
+
+<!-- ============================================================ -->
+<!-- 11. SCRIVERE VARIABILI                                       -->
+<!-- ============================================================ -->
+<h2 id="scrittura">11. Scrivere Variabili</h2>
+<p>La scrittura permette di inviare comandi al PLC modificando il valore delle variabili. Non tutte le variabili sono scrivibili: dipende dai permessi configurati in TIA Portal.</p>
+
+<pre><code>' Scrittura singola
+Dim status = toolkit.Reader.WriteValue(NodeId.Parse("ns=2;i=8"), True)
+If StatusCode.IsGood(status) Then
+    Console.WriteLine("Scrittura riuscita!")
+Else
+    Console.WriteLine($"Errore: {status}")
+End If
+
+' Scrittura con NodeId stringa
+toolkit.Reader.WriteValue("ns=2;i=10", CByte(42))
+
+' Scrittura con conversione automatica da stringa
+toolkit.Reader.WriteValueWithConversion(
+    NodeId.Parse("ns=2;i=10"),
+    "123.45",
+    GetType(Single))
+
+' Scrittura batch
+Dim requests As New List(Of WriteRequest) From {
+    New WriteRequest(NodeId.Parse("ns=2;i=3"), CByte(5)),
+    New WriteRequest(NodeId.Parse("ns=2;i=4"), CByte(10)),
+    New WriteRequest(NodeId.Parse("ns=2;i=5"), CUShort(100))
+}
+Dim results = toolkit.Reader.WriteValues(requests)
+For i = 0 To results.Count - 1
+    Console.WriteLine($"Variabile {i}: {results(i)}")
+Next</code></pre>
+
+<div class="warning">
+    <strong>Importante sulla conversione tipo:</strong> Quando scrivi un valore, il tipo CLR deve corrispondere al tipo OPC UA della variabile. Per esempio, se la variabile e UINT (UInt16), devi passare un <code>UShort</code>. Se passi un <code>Integer</code>, il server rifiutera la scrittura con <code>BadTypeMismatch</code>. Usa <code>OpcTypeHelper.ConvertToClr()</code> per convertire correttamente.
+</div>
+
+<div class="note">
+    <strong>Permessi:</strong> Il server PLC decide se accettare la scrittura in base ai permessi configurati in TIA Portal. Se una variabile ha AccessLevel=1 (sola lettura), la scrittura restituira <code>BadNotWritable</code>.
+</div>
+
+<!-- ============================================================ -->
+<!-- 12. SUBSCRIPTION E MONITORAGGIO                              -->
+<!-- ============================================================ -->
+<h2 id="subscription">12. Subscription e Monitoraggio Real-Time</h2>
+<p>Le <strong>subscription</strong> sono uno dei concetti piu potenti di OPC UA. Invece di chiedere ripetutamente al server "qual e il valore?" (polling), dici al server "avvisami quando cambia qualcosa". Il server invia notifiche automaticamente ogni volta che un valore monitorato cambia.</p>
+
+<h3>Come funzionano le subscription</h3>
+<ol>
+    <li>Crei una <strong>Subscription</strong> con un intervallo di pubblicazione (es. ogni 500ms)</li>
+    <li>Aggiungi i <strong>Monitored Item</strong> (le variabili che vuoi monitorare)</li>
+    <li>Il server campiona i valori all'intervallo specificato</li>
+    <li>Quando un valore cambia, il server lo inserisce in una coda di notifiche</li>
+    <li>Ad ogni intervallo di pubblicazione, il server invia le notifiche in coda al client</li>
+</ol>
+
+<h3>Esempio completo</h3>
+<pre><code>' 1. Sottoscrivi l'evento DataChanged
+AddHandler toolkit.SubscriptionManager.DataChanged, Sub(s, e)
+    Console.WriteLine($"[{e.SourceTimestamp:HH:mm:ss.fff}] " &
+                      $"{e.DisplayName} = {e.Value} ({e.StatusCode})")
+End Sub
+
+' 2. Crea la subscription con intervallo 500ms
+toolkit.SubscriptionManager.CreateSubscription(publishingIntervalMs:=500)
+
+' 3. Aggiungi variabili da monitorare
+toolkit.SubscriptionManager.AddMonitoredItem(
+    NodeId.Parse("ns=2;i=7"), "PLC_RUN", samplingIntervalMs:=250)
+toolkit.SubscriptionManager.AddMonitoredItem(
+    NodeId.Parse("ns=2;i=9"), "ALM_GEN")
+
+' 4. Aggiungi piu variabili in batch
+Dim nodeIds As New List(Of NodeId) From {
+    NodeId.Parse("ns=2;i=10"),
+    NodeId.Parse("ns=2;i=11"),
+    NodeId.Parse("ns=2;i=12")
+}
+toolkit.SubscriptionManager.AddMonitoredItems(nodeIds, samplingIntervalMs:=500)
+
+' Da qui in poi, l'evento DataChanged viene invocato automaticamente
+' ogni volta che un valore cambia
+
+' Per modificare l'intervallo di pubblicazione
+toolkit.SubscriptionManager.SetPublishingInterval(2000)  ' 2 secondi
+
+' Per rimuovere una variabile dal monitoraggio
+toolkit.SubscriptionManager.RemoveMonitoredItem(NodeId.Parse("ns=2;i=9"))
+
+' Per fermare e rimuovere tutta la subscription
+toolkit.SubscriptionManager.RemoveSubscription()</code></pre>
+
+<div class="note">
+    <strong>PublishingInterval vs SamplingInterval:</strong> Il <code>SamplingInterval</code> definisce ogni quanto il server campiona il valore di una variabile. Il <code>PublishingInterval</code> definisce ogni quanto il server invia le notifiche al client. Tipicamente il SamplingInterval e uguale o inferiore al PublishingInterval.
+</div>
+
+<!-- ============================================================ -->
+<!-- 13. MODELLO DATI PLC                                         -->
+<!-- ============================================================ -->
+<h2 id="modellodati">13. Modello Dati del PLC</h2>
+<p>Le strutture di un PLC Siemens sono definite come UDT (User-Defined Type) nel programma TIA Portal e si ritrovano nel NodeSet esportato. Il file di esempio descrive una linea di fantasia, nel DB <code>Linea</code>.</p>
+
+<h3 id="udt-stazione">UDT_Stazione (12 campi)</h3>
+<p>La linea ha un array di <strong>3 stazioni</strong> (Stazione[0]..Stazione[2]):</p>
+<table>
+    <tr><th>Gruppo</th><th>Campi</th><th>Tipo</th></tr>
+    <tr><td><strong>Stato</strong></td><td>Abilitata, Pronta, InCiclo, InAttesaMateriale, Allarme</td><td>BOOL</td></tr>
+    <tr><td><strong>Allarmi</strong></td><td>CodiceAllarme</td><td>UINT</td></tr>
+    <tr><td><strong>Contatori</strong></td><td>PezziLavorati, PezziScartati</td><td>UDINT</td></tr>
+    <tr><td><strong>Misure</strong></td><td>TempoUltimoCiclo, Velocita, Temperatura, OreFunzionamento</td><td>TIME, UINT, REAL, DINT</td></tr>
+</table>
+
+<h3>Altre strutture</h3>
+<ul>
+    <li><strong>UDT_Produzione</strong>: ordine in corso, pezzi previsti, prodotti e scartati, avanzamento</li>
+    <li><strong>UDT_StatoLinea</strong>: marcia, allarme, modo automatico, turno</li>
+</ul>
+
+<!-- ============================================================ -->
+<!-- 14. MAPPING TIPI                                             -->
+<!-- ============================================================ -->
+<h2 id="mappingtipi">14. Mapping Tipi Siemens &rarr; OPC UA &rarr; CLR</h2>
+<p>Quando leggi o scrivi una variabile, devi conoscere il tipo di dato corretto. Il PLC Siemens usa i propri tipi (BOOL, INT, REAL, WORD...) che vengono mappati a tipi OPC UA, che a loro volta corrispondono a tipi CLR (.NET). Ecco la tabella completa:</p>
+
+<table>
+    <tr><th>Tipo Siemens</th><th>NodeId OPC UA</th><th>Tipo CLR (.NET)</th><th>Dimensione</th><th>Note</th></tr>
+    <tr><td>BOOL</td><td>i=1</td><td>Boolean</td><td>1 bit</td><td>True/False</td></tr>
+    <tr><td>USINT</td><td>i=3</td><td>Byte</td><td>8 bit</td><td>0..255 (senza segno)</td></tr>
+    <tr><td>INT</td><td>i=4</td><td>Int16</td><td>16 bit</td><td>-32768..32767</td></tr>
+    <tr><td>UINT</td><td>i=5</td><td>UInt16</td><td>16 bit</td><td>0..65535 (senza segno)</td></tr>
+    <tr><td>DINT</td><td>i=6</td><td>Int32</td><td>32 bit</td><td>-2.147.483.648..2.147.483.647</td></tr>
+    <tr><td>UDINT</td><td>i=7</td><td>UInt32</td><td>32 bit</td><td>0..4.294.967.295</td></tr>
+    <tr><td>Int64</td><td>i=8</td><td>Int64</td><td>64 bit</td><td>Intero con segno a 64 bit</td></tr>
+    <tr><td>UInt64</td><td>i=9</td><td>UInt64</td><td>64 bit</td><td>Intero senza segno a 64 bit</td></tr>
+    <tr><td>REAL</td><td>i=10</td><td>Single</td><td>32 bit</td><td>Virgola mobile singola precisione</td></tr>
+    <tr><td>LREAL</td><td>i=11</td><td>Double</td><td>64 bit</td><td>Virgola mobile doppia precisione</td></tr>
+    <tr><td>String</td><td>i=12</td><td>String</td><td>variabile</td><td>Stringa Unicode OPC UA</td></tr>
+    <tr><td>BYTE</td><td>ns=1;i=3001</td><td>Byte</td><td>8 bit</td><td>Tipo Siemens specifico</td></tr>
+    <tr><td>WORD</td><td>ns=1;i=3002</td><td>UInt16</td><td>16 bit</td><td>Tipo Siemens specifico</td></tr>
+    <tr><td>DWORD</td><td>ns=1;i=3003</td><td>UInt32</td><td>32 bit</td><td>Tipo Siemens specifico</td></tr>
+    <tr><td>LWORD</td><td>ns=1;i=3004</td><td>UInt64</td><td>64 bit</td><td>Tipo Siemens specifico</td></tr>
+    <tr><td>S5TIME</td><td>ns=1;i=3005</td><td>UInt16</td><td>16 bit</td><td>Formato tempo S5 legacy</td></tr>
+    <tr><td>TIME</td><td>ns=1;i=3006</td><td>Int32</td><td>32 bit</td><td>Tempo in millisecondi</td></tr>
+    <tr><td>LTIME</td><td>ns=1;i=3007</td><td>Int64</td><td>64 bit</td><td>Tempo in nanosecondi</td></tr>
+    <tr><td>DATE</td><td>ns=1;i=3008</td><td>UInt16</td><td>16 bit</td><td>Data (giorni dal 1990-01-01)</td></tr>
+    <tr><td>TOD</td><td>ns=1;i=3009</td><td>UInt32</td><td>32 bit</td><td>Ora del giorno in ms</td></tr>
+    <tr><td>STRING</td><td>ns=1;i=3014</td><td>String</td><td>variabile</td><td>Stringa Siemens (max 254 caratteri)</td></tr>
+</table>
+
+<div class="note">
+    <strong>Suggerimento:</strong> Usa <code>OpcTypeHelper.GetClrType(dataTypeNodeId)</code> per ottenere il tipo CLR corretto in modo programmatico. Per convertire un valore stringa nel tipo giusto per la scrittura, usa <code>OpcTypeHelper.ConvertToClr(valueString, dataTypeNodeId)</code>.
+</div>
+
+<!-- ============================================================ -->
+<!-- API REFERENCE                                                -->
+<!-- ============================================================ -->
+
+<h1 style="margin-top:60px;">API Reference</h1>
+<p>Questa sezione documenta tutte le classi, proprieta, metodi ed eventi della libreria OPCdad. Ogni classe e nel suo namespace sotto <code>OPCdad</code>.</p>
+
+<!-- ============================================================ -->
+<!-- API: OPCdadToolkit                                           -->
+<!-- ============================================================ -->
+<h2 id="api-toolkit">OPCdadToolkit</h2>
+<p><strong>Namespace:</strong> <code>OPCdad</code><br>
+<strong>Ruolo:</strong> Classe facade che unifica tutte le funzionalita del toolkit. E il punto di accesso principale: crea un'istanza, configura le proprieta, chiama <code>InitializeAsync()</code> e poi usa le sotto-proprietà per accedere ai moduli.</p>
+
+<h3>Proprieta</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>ApplicationName</code></td><td>String</td><td>Nome applicazione usato nel certificato. Impostare <strong>prima</strong> di <code>InitializeAsync()</code>. Default: <code>"OPCdad"</code></td></tr>
+    <tr><td><code>ApplicationUri</code></td><td>String</td><td>URI applicazione per il certificato. Default: <code>"urn:OPCdad"</code></td></tr>
+    <tr><td><code>CertificateStorePath</code></td><td>String</td><td>Percorso della directory per i certificati. Se vuoto, usa <code>certificates/</code> nella directory dell'app</td></tr>
+    <tr><td><code>AutoAcceptCertificates</code></td><td>Boolean</td><td>Se True, accetta tutti i certificati server. Default: <code>True</code>. Disabilitare in produzione!</td></tr>
+    <tr><td><code>IsConnected</code></td><td>Boolean (ReadOnly)</td><td>True se il toolkit e attualmente connesso a un server</td></tr>
+    <tr><td><code>CertificateManager</code></td><td>OpcCertificateManager (ReadOnly)</td><td>Accesso diretto al gestore certificati</td></tr>
+    <tr><td><code>Browser</code></td><td>OpcBrowser (ReadOnly)</td><td>Navigazione address space. Disponibile dopo la connessione</td></tr>
+    <tr><td><code>Reader</code></td><td>OpcReadWriter (ReadOnly)</td><td>Lettura e scrittura variabili. Disponibile dopo la connessione</td></tr>
+    <tr><td><code>SubscriptionManager</code></td><td>OpcSubscriptionManager (ReadOnly)</td><td>Gestione subscription. Disponibile dopo la connessione</td></tr>
+    <tr><td><code>Diagnostics</code></td><td>OpcDiagnostics (ReadOnly)</td><td>Diagnostica server. Disponibile dopo la connessione</td></tr>
+</table>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>InitializeAsync()</code></td><td>Task</td><td>Inizializza il toolkit: crea configurazione OPC UA e certificate store. Chiamare <strong>una sola volta</strong> all'avvio</td></tr>
+    <tr><td><code>ConnectAsync(endpointUrl, [securityMode])</code></td><td>Task</td><td>Connette al server OPC UA. <code>securityMode</code> puo essere None, Sign, SignAndEncrypt (default: None)</td></tr>
+    <tr><td><code>ConnectWithCredentialsAsync(url, user, password)</code></td><td>Task</td><td>Connette con autenticazione username/password</td></tr>
+    <tr><td><code>DisconnectAsync()</code></td><td>Task</td><td>Disconnette dal server, chiude subscription e libera risorse</td></tr>
+    <tr><td><code>DiscoverEndpoints(discoveryUrl)</code></td><td>EndpointDescriptionCollection</td><td>Restituisce gli endpoint disponibili sul server (utile per mostrare le opzioni di security)</td></tr>
+    <tr><td><code>Dispose()</code></td><td>void</td><td>Implementa IDisposable. Libera tutte le risorse</td></tr>
+</table>
+
+<h3>Eventi</h3>
+<table>
+    <tr><th>Evento</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>Connected</code></td><td>EventHandler</td><td>Sollevato quando la connessione viene stabilita</td></tr>
+    <tr><td><code>Disconnected</code></td><td>EventHandler</td><td>Sollevato quando il client si disconnette</td></tr>
+    <tr><td><code>Reconnecting</code></td><td>EventHandler</td><td>Sollevato quando inizia la riconnessione automatica</td></tr>
+    <tr><td><code>LogMessage</code></td><td>EventHandler(Of String)</td><td>Messaggi di log interni (connessione, errori, diagnostica)</td></tr>
+</table>
+
+<h3>Esempio completo</h3>
+<pre><code>Imports OPCdad
+
+' Crea e configura
+Dim toolkit As New OPCdadToolkit()
+toolkit.ApplicationName = "MiaApp"
+toolkit.AutoAcceptCertificates = True
+
+' Inizializza
+Await toolkit.InitializeAsync()
+
+' Connetti
+Await toolkit.ConnectAsync("opc.tcp://192.168.0.1:4840")
+
+' Leggi un valore
+Dim valore = toolkit.Reader.ReadValue(Of Boolean)(NodeId.Parse("ns=2;i=7"))
+
+' Scrivi un valore
+toolkit.Reader.WriteValue(NodeId.Parse("ns=2;i=8"), True)
+
+' Monitora
+AddHandler toolkit.SubscriptionManager.DataChanged, Sub(s, e)
+    Console.WriteLine($"{e.DisplayName} = {e.Value}")
+End Sub
+toolkit.SubscriptionManager.AddMonitoredItem(NodeId.Parse("ns=2;i=7"), "PLC_RUN")
+
+' Naviga
+Dim nodi = toolkit.Browser.Browse()
+
+' Diagnostica
+Dim status = toolkit.Diagnostics.GetServerStatus()
+
+' Disconnetti
+Await toolkit.DisconnectAsync()</code></pre>
+
+<!-- ============================================================ -->
+<!-- API: OpcCertificateManager                                   -->
+<!-- ============================================================ -->
+<h2 id="api-certmanager">OpcCertificateManager</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Certificates</code><br>
+<strong>Ruolo:</strong> Gestisce i certificati X.509 per OPC UA. Utilizza <code>DirectoryCertificateStore</code> per massima portabilita (non richiede privilegi di amministratore).</p>
+
+<h3>Proprieta</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>ApplicationName</code></td><td>String</td><td>Nome usato nel certificato. Default: <code>"OPCdad"</code></td></tr>
+    <tr><td><code>ApplicationUri</code></td><td>String</td><td>URI usato nel certificato. Default: <code>"urn:OPCdad"</code></td></tr>
+    <tr><td><code>CertificateStorePath</code></td><td>String</td><td>Percorso base dello store certificati</td></tr>
+    <tr><td><code>AutoAcceptUntrustedCertificates</code></td><td>Boolean</td><td>Se True, accetta automaticamente certificati non trusted. Default: <code>True</code></td></tr>
+    <tr><td><code>OperationTimeout</code></td><td>Integer</td><td>Timeout operazioni in ms. Default: <code>60000</code></td></tr>
+    <tr><td><code>AppConfiguration</code></td><td>ApplicationConfiguration (ReadOnly)</td><td>La configurazione OPC UA completa (dopo InitializeAsync)</td></tr>
+</table>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>InitializeAsync()</code></td><td>Task(Of ApplicationConfiguration)</td><td>Inizializza store e configurazione. Genera certificato se mancante</td></tr>
+    <tr><td><code>GenerateCertificateAsync()</code></td><td>Task(Of X509Certificate2)</td><td>Genera nuovo certificato self-signed (elimina il precedente)</td></tr>
+    <tr><td><code>GetApplicationCertificateAsync()</code></td><td>Task(Of X509Certificate2)</td><td>Ottiene il certificato applicazione corrente</td></tr>
+    <tr><td><code>TrustCertificateAsync(certificate)</code></td><td>Task</td><td>Aggiunge certificato ai trusted (lo rimuove dai rejected)</td></tr>
+    <tr><td><code>GetTrustedCertificatesAsync()</code></td><td>Task(Of X509Certificate2Collection)</td><td>Lista di tutti i certificati trusted</td></tr>
+    <tr><td><code>GetRejectedCertificatesAsync()</code></td><td>Task(Of X509Certificate2Collection)</td><td>Lista dei certificati rifiutati</td></tr>
+    <tr><td><code>RemoveTrustedAsync(thumbprint)</code></td><td>Task</td><td>Rimuove un certificato dallo store trusted tramite thumbprint</td></tr>
+    <tr><td><code>ImportCertificateAsync(filePath, storeName)</code></td><td>Task</td><td>Importa certificato da file .der nello store specificato ("trusted" o "issuer")</td></tr>
+    <tr><td><code>ExportCertificate(certificate, filePath)</code></td><td>void</td><td>Esporta certificato in formato DER</td></tr>
+</table>
+
+<h3>Eventi</h3>
+<table>
+    <tr><th>Evento</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>CertificateValidationRequired</code></td><td>Delegate (certificate, ByRef accept)</td><td>Sollevato quando serve validazione personalizzata di un certificato</td></tr>
+    <tr><td><code>LogMessage</code></td><td>EventHandler(Of String)</td><td>Messaggi di log</td></tr>
+</table>
+
+<h3>Esempio</h3>
+<pre><code>Dim certMgr As New OpcCertificateManager()
+certMgr.ApplicationName = "MiaApp"
+certMgr.AutoAcceptUntrustedCertificates = True
+
+' Inizializza (crea store e certificato)
+Dim appConfig = Await certMgr.InitializeAsync()
+
+' Genera nuovo certificato
+Dim cert = Await certMgr.GenerateCertificateAsync()
+
+' Importa certificato server
+Await certMgr.ImportCertificateAsync("C:\cert\server.der", "trusted")
+
+' Esporta il proprio certificato
+Dim myCert = Await certMgr.GetApplicationCertificateAsync()
+certMgr.ExportCertificate(myCert, "C:\cert\myapp.der")
+
+' Lista certificati trusted
+Dim trusted = Await certMgr.GetTrustedCertificatesAsync()
+For Each c In trusted
+    Console.WriteLine($"{c.Subject} - {c.Thumbprint}")
+Next</code></pre>
+
+<!-- ============================================================ -->
+<!-- API: OpcConnectionManager                                    -->
+<!-- ============================================================ -->
+<h2 id="api-connmanager">OpcConnectionManager</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Connection</code><br>
+<strong>Ruolo:</strong> Gestisce la connessione OPC UA verso un server. Implementa discovery degli endpoint, creazione sessione, KeepAlive e riconnessione automatica.</p>
+
+<h3>Proprieta</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>Session</code></td><td>Session (ReadOnly)</td><td>La sessione OPC UA corrente</td></tr>
+    <tr><td><code>IsConnected</code></td><td>Boolean (ReadOnly)</td><td>True se la sessione e connessa</td></tr>
+    <tr><td><code>ReconnectPeriod</code></td><td>Integer</td><td>Periodo di riconnessione automatica in ms. Default: <code>10000</code></td></tr>
+    <tr><td><code>KeepAliveInterval</code></td><td>Integer</td><td>Intervallo KeepAlive in ms. Default: <code>5000</code></td></tr>
+    <tr><td><code>SessionTimeout</code></td><td>UInteger</td><td>Timeout sessione in ms. Default: <code>60000</code></td></tr>
+</table>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>ConnectAsync(url, [securityMode], [identity])</code></td><td>Task</td><td>Connette al server. Esegue discovery, seleziona endpoint, crea sessione</td></tr>
+    <tr><td><code>ConnectWithCredentialsAsync(url, user, pwd, [secMode])</code></td><td>Task</td><td>Connette con username/password. Default securityMode: SignAndEncrypt</td></tr>
+    <tr><td><code>DisconnectAsync()</code></td><td>Task</td><td>Chiude sessione e libera risorse</td></tr>
+    <tr><td><code>DiscoverEndpoints(discoveryUrl)</code></td><td>EndpointDescriptionCollection</td><td>Lista endpoint disponibili sul server</td></tr>
+    <tr><td><code>Dispose()</code></td><td>void</td><td>Implementa IDisposable</td></tr>
+</table>
+
+<h3>Eventi</h3>
+<table>
+    <tr><th>Evento</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>Connected</code></td><td>EventHandler</td><td>Sessione stabilita</td></tr>
+    <tr><td><code>Disconnected</code></td><td>EventHandler</td><td>Sessione chiusa</td></tr>
+    <tr><td><code>Reconnecting</code></td><td>EventHandler</td><td>Riconnessione in corso (dopo fallimento KeepAlive)</td></tr>
+    <tr><td><code>LogMessage</code></td><td>EventHandler(Of String)</td><td>Messaggi di log</td></tr>
+</table>
+
+<h3>Esempio</h3>
+<pre><code>' Il ConnectionManager richiede una ApplicationConfiguration
+' (ottenuta da OpcCertificateManager.InitializeAsync())
+Dim conn As New OpcConnectionManager(appConfig)
+conn.ReconnectPeriod = 10000   ' 10 secondi tra tentativi di riconnessione
+conn.KeepAliveInterval = 5000  ' Ping ogni 5 secondi
+
+' Gestisci eventi
+AddHandler conn.Connected, Sub(s, e) Console.WriteLine("Connesso!")
+AddHandler conn.Reconnecting, Sub(s, e) Console.WriteLine("Riconnessione...")
+
+' Connessione base (anonima, senza crittografia)
+Await conn.ConnectAsync("opc.tcp://192.168.0.1:4840")
+
+' Oppure connessione con credenziali e crittografia
+Await conn.ConnectWithCredentialsAsync(
+    "opc.tcp://192.168.0.1:4840",
+    "admin", "password",
+    MessageSecurityMode.SignAndEncrypt)
+
+' Discovery endpoint
+Dim endpoints = conn.DiscoverEndpoints("opc.tcp://192.168.0.1:4840")
+For Each ep In endpoints
+    Console.WriteLine($"{ep.EndpointUrl} - {ep.SecurityMode}")
+Next
+
+' Disconnessione
+Await conn.DisconnectAsync()</code></pre>
+
+<!-- ============================================================ -->
+<!-- API: OpcBrowser                                              -->
+<!-- ============================================================ -->
+<h2 id="api-browser">OpcBrowser</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Browse</code><br>
+<strong>Ruolo:</strong> Navigazione dell'address space OPC UA. Permette di esplorare l'albero dei nodi, scoprire variabili, oggetti e leggere gli attributi dei nodi.</p>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>Browse([parentNodeId], [nodeClassMask])</code></td><td>ReferenceDescriptionCollection</td><td>Naviga i figli diretti di un nodo. Default: ObjectsFolder, filtro Object+Variable</td></tr>
+    <tr><td><code>BrowseTree([parentNodeId], [maxDepth])</code></td><td>List(Of BrowseNodeInfo)</td><td>Navigazione ricorsiva fino alla profondita specificata (default: 3). Restituisce lista piatta con info di livello</td></tr>
+    <tr><td><code>FindNode(browsePath)</code></td><td>NodeId</td><td>Cerca un nodo navigando tramite percorso browse separato da "/" (es. "Objects/Server/ServerStatus"). Restituisce Nothing se non trovato</td></tr>
+    <tr><td><code>ReadNodeAttributes(nodeId)</code></td><td>NodeAttributeInfo</td><td>Legge gli attributi dettagliati di un nodo (DataType, AccessLevel, ValueRank, ecc.)</td></tr>
+</table>
+
+<h3>Classi di supporto</h3>
+<p><strong>BrowseNodeInfo</strong> - Informazioni su un nodo scoperto tramite browse:</p>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>NodeId</td><td>Identificatore univoco del nodo</td></tr>
+    <tr><td><code>BrowseName</code></td><td>String</td><td>Nome per la navigazione</td></tr>
+    <tr><td><code>DisplayName</code></td><td>String</td><td>Nome leggibile</td></tr>
+    <tr><td><code>NodeClass</code></td><td>NodeClass</td><td>Tipo: Object, Variable, DataType, Method</td></tr>
+    <tr><td><code>TypeDefinition</code></td><td>String</td><td>NodeId del tipo di definizione</td></tr>
+    <tr><td><code>Depth</code></td><td>Integer</td><td>Profondita nell'albero (0 = primo livello)</td></tr>
+    <tr><td><code>Path</code></td><td>String</td><td>Percorso browse completo</td></tr>
+</table>
+
+<p><strong>NodeAttributeInfo</strong> - Attributi dettagliati di un nodo:</p>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>NodeId</td><td>Identificatore del nodo</td></tr>
+    <tr><td><code>BrowseName</code></td><td>String</td><td>Nome per la navigazione</td></tr>
+    <tr><td><code>DisplayName</code></td><td>String</td><td>Nome leggibile</td></tr>
+    <tr><td><code>Description</code></td><td>String</td><td>Descrizione del nodo</td></tr>
+    <tr><td><code>NodeClass</code></td><td>NodeClass</td><td>Tipo di nodo</td></tr>
+    <tr><td><code>DataType</code></td><td>NodeId</td><td>Tipo di dato (solo per Variable)</td></tr>
+    <tr><td><code>AccessLevel</code></td><td>Byte</td><td>Livello accesso: 1=Read, 3=ReadWrite (solo per Variable)</td></tr>
+    <tr><td><code>ValueRank</code></td><td>Integer</td><td>-1=scalare, >=0=array di N dimensioni</td></tr>
+    <tr><td><code>WriteMask</code></td><td>UInteger</td><td>Bit mask degli attributi scrivibili</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<!-- API: OpcReadWriter                                           -->
+<!-- ============================================================ -->
+<h2 id="api-readwriter">OpcReadWriter</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.ReadWrite</code><br>
+<strong>Ruolo:</strong> Lettura e scrittura variabili OPC UA con supporto batch e chunking automatico. Il chunking suddivide automaticamente le richieste in blocchi per rispettare i limiti del server.</p>
+
+<h3>Proprieta</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>MaxNodesPerRead</code></td><td>Integer</td><td>Massimo nodi per chiamata Read. Default: <code>500</code></td></tr>
+    <tr><td><code>MaxNodesPerWrite</code></td><td>Integer</td><td>Massimo nodi per chiamata Write. Default: <code>500</code></td></tr>
+</table>
+
+<h3>Metodi di lettura</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>ReadValue(nodeId As NodeId)</code></td><td>DataValue</td><td>Legge il valore di una singola variabile con timestamp e status code</td></tr>
+    <tr><td><code>ReadValue(Of T)(nodeId As NodeId)</code></td><td>T</td><td>Legge e converte automaticamente al tipo specificato</td></tr>
+    <tr><td><code>ReadValue(nodeIdString As String)</code></td><td>DataValue</td><td>Legge specificando il NodeId come stringa</td></tr>
+    <tr><td><code>ReadValues(nodeIds As IList(Of NodeId))</code></td><td>List(Of DataValue)</td><td>Lettura batch con chunking automatico</td></tr>
+    <tr><td><code>ReadValues(nodeIdStrings As IEnumerable(Of String))</code></td><td>List(Of DataValue)</td><td>Lettura batch con NodeId come stringhe</td></tr>
+</table>
+
+<h3>Metodi di scrittura</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>WriteValue(nodeId, value)</code></td><td>StatusCode</td><td>Scrive un valore su una variabile (il tipo deve essere corretto)</td></tr>
+    <tr><td><code>WriteValue(nodeIdString, value)</code></td><td>StatusCode</td><td>Scrive specificando il NodeId come stringa</td></tr>
+    <tr><td><code>WriteValueWithConversion(nodeId, valueString, targetType)</code></td><td>StatusCode</td><td>Scrive convertendo automaticamente la stringa nel tipo CLR specificato</td></tr>
+    <tr><td><code>WriteValues(writeRequests)</code></td><td>List(Of StatusCode)</td><td>Scrittura batch con chunking automatico</td></tr>
+</table>
+
+<h3>Classe WriteRequest</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>NodeId</td><td>NodeId della variabile da scrivere</td></tr>
+    <tr><td><code>Value</code></td><td>Object</td><td>Valore da scrivere</td></tr>
+</table>
+<p>Costruttori: <code>New WriteRequest()</code> e <code>New WriteRequest(nodeId, value)</code></p>
+
+<!-- ============================================================ -->
+<!-- API: OpcSubscriptionManager                                  -->
+<!-- ============================================================ -->
+<h2 id="api-subscription">OpcSubscriptionManager</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Subscription</code><br>
+<strong>Ruolo:</strong> Gestisce le subscription OPC UA per il monitoraggio real-time delle variabili. Il server notifica automaticamente il client quando i valori cambiano.</p>
+
+<h3>Proprieta</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>IsActive</code></td><td>Boolean (ReadOnly)</td><td>True se la subscription e attiva</td></tr>
+    <tr><td><code>MonitoredItemCount</code></td><td>Integer (ReadOnly)</td><td>Numero di variabili monitorate</td></tr>
+</table>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>CreateSubscription([publishingIntervalMs])</code></td><td>Subscription</td><td>Crea una subscription. Default: 1000ms. Se ne esiste gia una, viene rimossa</td></tr>
+    <tr><td><code>AddMonitoredItem(nodeId, [displayName], [samplingMs], [queueSize])</code></td><td>MonitoredItem</td><td>Aggiunge una variabile al monitoraggio. Crea la subscription se non esiste. Default sampling: 500ms, queue: 10</td></tr>
+    <tr><td><code>AddMonitoredItem(nodeIdString, [displayName], [samplingMs])</code></td><td>MonitoredItem</td><td>Come sopra, con NodeId come stringa</td></tr>
+    <tr><td><code>AddMonitoredItems(nodeIds, [samplingMs])</code></td><td>void</td><td>Aggiunge piu variabili in batch (una sola chiamata ApplyChanges)</td></tr>
+    <tr><td><code>RemoveMonitoredItem(nodeId)</code></td><td>void</td><td>Rimuove una variabile dal monitoraggio</td></tr>
+    <tr><td><code>RemoveAllMonitoredItems()</code></td><td>void</td><td>Rimuove tutte le variabili monitorate</td></tr>
+    <tr><td><code>RemoveSubscription()</code></td><td>void</td><td>Rimuove la subscription e tutti i monitored items</td></tr>
+    <tr><td><code>SetPublishingInterval(intervalMs)</code></td><td>void</td><td>Modifica l'intervallo di pubblicazione a runtime</td></tr>
+    <tr><td><code>SetPublishingEnabled(enabled)</code></td><td>void</td><td>Attiva/disattiva la pubblicazione delle notifiche</td></tr>
+    <tr><td><code>Dispose()</code></td><td>void</td><td>Implementa IDisposable. Rimuove la subscription</td></tr>
+</table>
+
+<h3>Eventi</h3>
+<table>
+    <tr><th>Evento</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>DataChanged</code></td><td>EventHandler(Of OpcDataChangedEventArgs)</td><td>Sollevato quando un valore monitorato cambia</td></tr>
+    <tr><td><code>LogMessage</code></td><td>EventHandler(Of String)</td><td>Messaggi di log</td></tr>
+</table>
+
+<h3>Classe OpcDataChangedEventArgs</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>String</td><td>NodeId della variabile (come stringa)</td></tr>
+    <tr><td><code>DisplayName</code></td><td>String</td><td>Nome visualizzato della variabile</td></tr>
+    <tr><td><code>Value</code></td><td>Object</td><td>Nuovo valore della variabile</td></tr>
+    <tr><td><code>StatusCode</code></td><td>StatusCode</td><td>Status code OPC UA (Good, Bad, Uncertain)</td></tr>
+    <tr><td><code>SourceTimestamp</code></td><td>DateTime</td><td>Quando il valore e stato campionato dalla sorgente</td></tr>
+    <tr><td><code>ServerTimestamp</code></td><td>DateTime</td><td>Quando il server ha ricevuto il valore</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<!-- API: OpcDiagnostics                                          -->
+<!-- ============================================================ -->
+<h2 id="api-diagnostics">OpcDiagnostics</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Diagnostics</code><br>
+<strong>Ruolo:</strong> Diagnostica del server OPC UA. Legge informazioni sullo stato del server, la sessione corrente e la tabella dei namespace. Utile per il troubleshooting.</p>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>GetServerStatus()</code></td><td>ServerStatusInfo</td><td>Stato completo del server: stato, uptime, build info, produttore</td></tr>
+    <tr><td><code>GetCurrentSessionInfo()</code></td><td>SessionInfo</td><td>Info sulla sessione corrente: ID, nome, endpoint, security</td></tr>
+    <tr><td><code>PingServer()</code></td><td>Boolean</td><td>Verifica la raggiungibilita del server leggendo il ServerState. True se risponde</td></tr>
+    <tr><td><code>GetNamespaceTable()</code></td><td>List(Of String)</td><td>URI dei namespace registrati sul server</td></tr>
+</table>
+
+<h3>Classe ServerStatusInfo</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>State</code></td><td>String</td><td>Stato del server (Running, Shutdown, ecc.)</td></tr>
+    <tr><td><code>CurrentTime</code></td><td>DateTime</td><td>Ora corrente del server</td></tr>
+    <tr><td><code>StartTime</code></td><td>DateTime</td><td>Ora di avvio del server</td></tr>
+    <tr><td><code>Uptime</code></td><td>TimeSpan</td><td>Tempo dall'avvio</td></tr>
+    <tr><td><code>ProductName</code></td><td>String</td><td>Nome del prodotto (es. "SIMATIC S7-1500 OPC UA Server")</td></tr>
+    <tr><td><code>ProductUri</code></td><td>String</td><td>URI del prodotto</td></tr>
+    <tr><td><code>ManufacturerName</code></td><td>String</td><td>Nome del produttore (es. "Siemens")</td></tr>
+    <tr><td><code>SoftwareVersion</code></td><td>String</td><td>Versione del firmware</td></tr>
+    <tr><td><code>ErrorMessage</code></td><td>String</td><td>Messaggio di errore se la lettura fallisce</td></tr>
+</table>
+
+<h3>Classe SessionInfo</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>SessionId</code></td><td>String</td><td>ID univoco della sessione</td></tr>
+    <tr><td><code>SessionName</code></td><td>String</td><td>Nome della sessione</td></tr>
+    <tr><td><code>Endpoint</code></td><td>String</td><td>URL dell'endpoint connesso</td></tr>
+    <tr><td><code>SecurityMode</code></td><td>String</td><td>Modalita di sicurezza (None, Sign, SignAndEncrypt)</td></tr>
+    <tr><td><code>SecurityPolicy</code></td><td>String</td><td>URI della security policy</td></tr>
+    <tr><td><code>Timeout</code></td><td>Double</td><td>Timeout della sessione in ms</td></tr>
+    <tr><td><code>MaxRequestAge</code></td><td>Integer</td><td>Timeout operazioni in ms</td></tr>
+</table>
+
+<h3>Esempio</h3>
+<pre><code>' Stato server
+Dim status = toolkit.Diagnostics.GetServerStatus()
+Console.WriteLine($"Stato: {status.State}")
+Console.WriteLine($"Prodotto: {status.ProductName} v{status.SoftwareVersion}")
+Console.WriteLine($"Produttore: {status.ManufacturerName}")
+Console.WriteLine($"Uptime: {status.Uptime}")
+
+' Info sessione
+Dim sessInfo = toolkit.Diagnostics.GetCurrentSessionInfo()
+Console.WriteLine($"Session: {sessInfo.SessionName}")
+Console.WriteLine($"Endpoint: {sessInfo.Endpoint}")
+Console.WriteLine($"Security: {sessInfo.SecurityMode}")
+
+' Ping server
+Dim online = toolkit.Diagnostics.PingServer()
+Console.WriteLine($"Server raggiungibile: {online}")
+
+' Namespace table
+Dim namespaces = toolkit.Diagnostics.GetNamespaceTable()
+For i = 0 To namespaces.Count - 1
+    Console.WriteLine($"  ns={i}: {namespaces(i)}")
+Next</code></pre>
+
+<!-- ============================================================ -->
+<!-- API: OpcTypeHelper                                           -->
+<!-- ============================================================ -->
+<h2 id="api-typehelper">OpcTypeHelper</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.Helpers</code><br>
+<strong>Ruolo:</strong> Helper statico per la conversione dei tipi dati tra il mondo Siemens (BOOL, INT, REAL, BYTE, WORD, DWORD, TIME, STRING), il mondo OPC UA (NodeId dei tipi) e il mondo CLR (.NET: Boolean, Int16, Single, ecc.).</p>
+
+<h3>Metodi (tutti Shared/statici)</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>ResolveAlias(aliasOrNodeId)</code></td><td>String</td><td>Converte un alias Siemens ("BOOL") nel NodeId OPC UA ("i=1"). Se non e un alias, restituisce la stringa originale</td></tr>
+    <tr><td><code>GetClrType(dataTypeNodeId)</code></td><td>Type</td><td>Restituisce il tipo CLR da un NodeId di tipo dati (es. "i=1" &rarr; Boolean)</td></tr>
+    <tr><td><code>GetClrTypeFromAlias(alias)</code></td><td>Type</td><td>Restituisce il tipo CLR a partire da un alias Siemens (es. "BOOL" &rarr; Boolean)</td></tr>
+    <tr><td><code>ConvertToClr(valueString, dataTypeNodeId)</code></td><td>Object</td><td>Converte una stringa nel tipo CLR corretto per la scrittura OPC UA</td></tr>
+    <tr><td><code>GetFriendlyName(dataTypeNodeId)</code></td><td>String</td><td>Nome leggibile del tipo (es. "i=6" &rarr; "DINT")</td></tr>
+    <tr><td><code>IsScalarType(dataTypeNodeId)</code></td><td>Boolean</td><td>True se il NodeId rappresenta un tipo scalare (non strutturato)</td></tr>
+</table>
+
+<h3>Esempio</h3>
+<pre><code>' Risolvere alias Siemens
+Dim nodeId1 = OpcTypeHelper.ResolveAlias("BOOL")    ' -> "i=1"
+Dim nodeId2 = OpcTypeHelper.ResolveAlias("REAL")    ' -> "i=10"
+Dim nodeId3 = OpcTypeHelper.ResolveAlias("DWORD")   ' -> "ns=1;i=3003"
+Dim nodeId4 = OpcTypeHelper.ResolveAlias("i=6")     ' -> "i=6" (non e un alias)
+
+' Ottenere tipo CLR da NodeId
+Dim clrType1 = OpcTypeHelper.GetClrType("i=1")      ' -> Boolean
+Dim clrType2 = OpcTypeHelper.GetClrType("i=10")     ' -> Single
+Dim clrType3 = OpcTypeHelper.GetClrType("i=4")      ' -> Int16
+
+' Ottenere tipo CLR da alias Siemens
+Dim tipo = OpcTypeHelper.GetClrTypeFromAlias("REAL") ' -> Single
+
+' Convertire valore stringa per scrittura OPC UA
+Dim val1 = OpcTypeHelper.ConvertToClr("123.45", "i=10")  ' -> Single 123.45
+Dim val2 = OpcTypeHelper.ConvertToClr("True", "i=1")     ' -> Boolean True
+Dim val3 = OpcTypeHelper.ConvertToClr("42", "i=3")       ' -> Byte 42
+
+' Nome leggibile
+Dim name1 = OpcTypeHelper.GetFriendlyName("i=6")         ' -> "DINT"
+Dim name2 = OpcTypeHelper.GetFriendlyName("ns=1;i=3002") ' -> "WORD"
+
+' Verifica tipo scalare
+Dim isScalar = OpcTypeHelper.IsScalarType("i=10")         ' -> True</code></pre>
+
+<!-- ============================================================ -->
+<!-- API: NodeSetReader                                           -->
+<!-- ============================================================ -->
+<h2 id="api-nodesetreader">NodeSetReader</h2>
+<p><strong>Namespace:</strong> <code>OPCdad.NodeSet</code><br>
+<strong>Ruolo:</strong> Parser di file UANodeSet XML generati da TIA Portal. Estrae variabili, tipi dati (UDT), oggetti e costruisce la mappa degli alias. Supporta le estensioni Siemens per il VariableMapping.</p>
+
+<h3>Proprieta (dopo Parse)</h3>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>Variables</code></td><td>List(Of NodeSetVariable)</td><td>Tutte le variabili trovate nel file</td></tr>
+    <tr><td><code>DataTypes</code></td><td>List(Of NodeSetDataType)</td><td>Tutti i tipi dati con definizione campi</td></tr>
+    <tr><td><code>Objects</code></td><td>List(Of NodeSetObject)</td><td>Tutti gli oggetti (contenitori)</td></tr>
+    <tr><td><code>NamespaceUris</code></td><td>List(Of String)</td><td>URI dei namespace del server</td></tr>
+    <tr><td><code>Aliases</code></td><td>Dictionary(Of String, String)</td><td>Mappa alias XML (es. "BOOL" &rarr; "i=1")</td></tr>
+</table>
+
+<h3>Metodi</h3>
+<table>
+    <tr><th>Metodo</th><th>Ritorno</th><th>Descrizione</th></tr>
+    <tr><td><code>Parse(xmlPath)</code></td><td>void</td><td>Carica e analizza il file XML. Popola tutte le proprieta</td></tr>
+    <tr><td><code>FindByMappingPrefix(prefix)</code></td><td>List(Of NodeSetVariable)</td><td>Trova variabili con VariableMapping che inizia con il prefisso specificato</td></tr>
+    <tr><td><code>FindDataType(nodeId)</code></td><td>NodeSetDataType</td><td>Trova un tipo dati per NodeId</td></tr>
+    <tr><td><code>ResolveAlias(aliasOrNodeId)</code></td><td>String</td><td>Risolve un alias XML nel NodeId corrispondente</td></tr>
+</table>
+
+<h3>Classi di supporto</h3>
+<p><strong>NodeSetVariable</strong>:</p>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>String</td><td>NodeId della variabile (es. "ns=2;i=7")</td></tr>
+    <tr><td><code>BrowseName</code></td><td>String</td><td>Nome per la navigazione</td></tr>
+    <tr><td><code>DisplayName</code></td><td>String</td><td>Nome leggibile</td></tr>
+    <tr><td><code>DataType</code></td><td>String</td><td>Alias o NodeId del tipo dati</td></tr>
+    <tr><td><code>AccessLevel</code></td><td>String</td><td>Livello di accesso ("0", "1", "3")</td></tr>
+    <tr><td><code>ValueRank</code></td><td>String</td><td>Rango: "-1"=scalare, "1"=array</td></tr>
+    <tr><td><code>ArrayDimensions</code></td><td>String</td><td>Dimensioni array (se applicabile)</td></tr>
+    <tr><td><code>VariableMapping</code></td><td>String</td><td>Mapping Siemens (es. <code>"Linea"."Stazione"[0]."Pronta"</code>)</td></tr>
+    <tr><td><code>References</code></td><td>List(Of NodeSetReference)</td><td>Riferimenti OPC UA del nodo</td></tr>
+</table>
+
+<p><strong>NodeSetDataType</strong>:</p>
+<table>
+    <tr><th>Proprieta</th><th>Tipo</th><th>Descrizione</th></tr>
+    <tr><td><code>NodeId</code></td><td>String</td><td>NodeId del tipo dati</td></tr>
+    <tr><td><code>BrowseName</code></td><td>String</td><td>Nome del tipo</td></tr>
+    <tr><td><code>DisplayName</code></td><td>String</td><td>Nome leggibile</td></tr>
+    <tr><td><code>Fields</code></td><td>List(Of NodeSetField)</td><td>Campi della struttura</td></tr>
+</table>
+
+<p><strong>NodeSetField</strong>: <code>Name</code> (String) e <code>DataType</code> (String).</p>
+<p><strong>NodeSetObject</strong>: <code>NodeId</code>, <code>BrowseName</code>, <code>DisplayName</code> (tutti String).</p>
+<p><strong>NodeSetReference</strong>: <code>ReferenceType</code>, <code>IsForward</code>, <code>Value</code> (tutti String).</p>
+
+<h3>Esempio</h3>
+<pre><code>Dim reader As New NodeSetReader()
+reader.Parse("C:\Progetto\docs\OPCUA.xml")
+
+' Statistiche
+Console.WriteLine($"Variabili: {reader.Variables.Count}")
+Console.WriteLine($"Tipi dati: {reader.DataTypes.Count}")
+Console.WriteLine($"Oggetti: {reader.Objects.Count}")
+Console.WriteLine($"Namespace: {String.Join(", ", reader.NamespaceUris)}")
+
+' Cercare variabili per mapping Siemens
+Dim unitVars = reader.FindByMappingPrefix("""Linea"".""Stazione""[0].")
+For Each v In unitVars
+    Console.WriteLine($"{v.DisplayName} ({v.DataType}) -> {v.VariableMapping}")
+Next
+
+' Ottenere definizione di una struttura (UDT)
+Dim udtStazione = reader.FindDataType("ns=2;i=12")
+If udtStazione IsNot Nothing Then
+    Console.WriteLine($"Struttura: {udtStazione.DisplayName} ({udtStazione.Fields.Count} campi)")
+    For Each campo In udtStazione.Fields
+        Console.WriteLine($"  {campo.Name}: {campo.DataType}")
+    Next
+End If
+
+' Risolvere alias
+Dim resolved = reader.ResolveAlias("BOOL")   ' -> "i=1"</code></pre>
+
+<!-- ============================================================ -->
+<!-- INTEGRAZIONE                                                 -->
+<!-- ============================================================ -->
+<h2 id="integrazione">Usare OPCdad nel Tuo Progetto VB.NET</h2>
+<p>La libreria OPCdad e progettata per essere riutilizzata in qualsiasi progetto VB.NET. Ecco come integrarla.</p>
+
+<h3>Passo 1: Aggiungere il progetto alla solution</h3>
+<p>In Visual Studio, clicca con il tasto destro sulla Solution &rarr; "Aggiungi" &rarr; "Progetto esistente" &rarr; seleziona <code>OPCdad.vbproj</code>.</p>
+
+<h3>Passo 2: Aggiungere il ProjectReference</h3>
+<p>Nel file <code>.vbproj</code> del tuo progetto, aggiungi un riferimento:</p>
+<pre><code>&lt;ItemGroup&gt;
+  &lt;ProjectReference Include="..\OPCdad\OPCdad.vbproj" /&gt;
+&lt;/ItemGroup&gt;</code></pre>
+
+<h3>Passo 3: Importare i namespace</h3>
+<pre><code>Imports OPCdad
+Imports OPCdad.ReadWrite         ' Per WriteRequest
+Imports OPCdad.Subscription      ' Per OpcDataChangedEventArgs
+Imports OPCdad.Helpers           ' Per OpcTypeHelper
+Imports OPCdad.NodeSet           ' Per NodeSetReader</code></pre>
+
+<h3>Passo 4: Esempio completo di utilizzo</h3>
+<pre><code>Imports OPCdad
+Imports OPCdad.ReadWrite
+Imports OPCdad.Subscription
+Imports OPCdad.Helpers
+Imports Opc.Ua
+
+Public Class MiaClasseOpcUa
+
+    Private _toolkit As OPCdadToolkit
+
+    ''' Inizializza e connetti
+    Public Async Function AvviaAsync() As Task
+        _toolkit = New OPCdadToolkit()
+        _toolkit.ApplicationName = "MiaApplicazione"
+        _toolkit.AutoAcceptCertificates = True
+
+        ' Gestisci log
+        AddHandler _toolkit.LogMessage, Sub(s, msg)
+            Debug.WriteLine($"[OPC] {msg}")
+        End Sub
+
+        ' Gestisci eventi connessione
+        AddHandler _toolkit.Connected, Sub(s, e)
+            Debug.WriteLine("Connesso al PLC!")
+        End Sub
+
+        ' Inizializza
+        Await _toolkit.InitializeAsync()
+
+        ' Connetti
+        Await _toolkit.ConnectAsync("opc.tcp://192.168.0.1:4840")
+    End Function
+
+    ''' Leggi tutte le variabili di un'unita
+    Public Function LeggiUnita(indiceUnita As Integer) As Dictionary(Of String, Object)
+        Dim risultati As New Dictionary(Of String, Object)
+
+        ' Usa il NodeSetReader per trovare le variabili dell'unita
+        Dim reader As New NodeSetReader()
+        reader.Parse("docs\OPCUA.xml")
+
+        Dim vars = reader.FindByMappingPrefix($"""Linea"".""Stazione""[{indiceUnita}].")
+        Dim nodeIds = vars.Select(Function(v) NodeId.Parse(v.NodeId)).ToList()
+
+        ' Lettura batch (con chunking automatico)
+        Dim valori = _toolkit.Reader.ReadValues(nodeIds)
+
+        For i = 0 To vars.Count - 1
+            risultati(vars(i).DisplayName) = valori(i).Value
+        Next
+
+        Return risultati
+    End Function
+
+    ''' Monitora variabili critiche
+    Public Sub AvviaMonitoraggio()
+        AddHandler _toolkit.SubscriptionManager.DataChanged, Sub(s, e)
+            If e.DisplayName = "EME" AndAlso CBool(e.Value) = True Then
+                ' Allarme emergenza!
+                Debug.WriteLine($"!!! EMERGENZA su {e.NodeId} !!!")
+            End If
+        End Sub
+
+        _toolkit.SubscriptionManager.CreateSubscription(publishingIntervalMs:=250)
+        _toolkit.SubscriptionManager.AddMonitoredItem(
+            NodeId.Parse("ns=2;i=50"), "EME", samplingIntervalMs:=100)
+    End Sub
+
+    ''' Scrivi una velocita con conversione tipo
+    Public Sub ImpostaVelocita(nodeIdStr As String, velocita As String)
+        ' Converti la stringa nel tipo corretto
+        Dim val = OpcTypeHelper.ConvertToClr(velocita, "i=5")  ' UINT -> UInt16
+        Dim status = _toolkit.Reader.WriteValue(NodeId.Parse(nodeIdStr), val)
+        If Not StatusCode.IsGood(status) Then
+            Throw New Exception($"Scrittura fallita: {status}")
+        End If
+    End Sub
+
+    ''' Disconnetti e rilascia risorse
+    Public Async Function ChiudiAsync() As Task
+        If _toolkit IsNot Nothing Then
+            Await _toolkit.DisconnectAsync()
+            _toolkit.Dispose()
+        End If
+    End Function
+
+End Class</code></pre>
+
+<div class="note">
+    <strong>NuGet locale:</strong> In alternativa al ProjectReference, puoi pubblicare OPCdad come pacchetto NuGet locale per riutilizzarlo facilmente in piu soluzioni. Usa <code>dotnet pack</code> per generare il pacchetto .nupkg e configurare un feed NuGet locale in Visual Studio.
+</div>
+
+<!-- ============================================================ -->
+<!-- TROUBLESHOOTING                                              -->
+<!-- ============================================================ -->
+<h2 id="troubleshooting">Risoluzione Problemi</h2>
+<p>Quando qualcosa non funziona, il primo passo e sempre controllare i messaggi di log (sottoscrivi l'evento <code>LogMessage</code> del toolkit). Ecco i problemi piu comuni e le loro soluzioni:</p>
+
+<table>
+    <tr><th>Errore OPC UA</th><th>Causa probabile</th><th>Soluzione</th></tr>
+    <tr>
+        <td><code>BadSecurityChecksFailed</code></td>
+        <td>Il certificato del client non e stato aggiunto ai trusted del server PLC</td>
+        <td>Esporta il certificato della tua app e importalo nei "Trusted" del PLC tramite TIA Portal. Oppure, per test, abilita <code>AutoAcceptCertificates = True</code></td>
+    </tr>
+    <tr>
+        <td><code>BadCertificateUntrusted</code></td>
+        <td>Il certificato del server PLC non e nei trusted del client</td>
+        <td>Abilita auto-accept per test, oppure importa il certificato del PLC nello store trusted usando <code>ImportCertificateAsync()</code></td>
+    </tr>
+    <tr>
+        <td><code>BadNodeIdUnknown</code></td>
+        <td>Il NodeId specificato non esiste sul server</td>
+        <td>Verifica che la variabile sia stata esposta nell'interfaccia server in TIA Portal. Controlla il namespace index (ns=) e l'identificatore (i=) nel file OPCUA.xml</td>
+    </tr>
+    <tr>
+        <td><code>BadNotWritable</code></td>
+        <td>La variabile ha AccessLevel di sola lettura</td>
+        <td>Configura i permessi di scrittura in TIA Portal per la variabile. Nell'interfaccia server, abilita l'accesso in scrittura</td>
+    </tr>
+    <tr>
+        <td><code>BadTypeMismatch</code></td>
+        <td>Il tipo del valore inviato non corrisponde al tipo della variabile</td>
+        <td>Usa <code>OpcTypeHelper.ConvertToClr()</code> per convertire il valore nel tipo CLR corretto prima di scrivere. Per esempio, per UINT usa <code>CUShort()</code>, non <code>CInt()</code></td>
+    </tr>
+    <tr>
+        <td><code>BadSessionClosed</code></td>
+        <td>La sessione e scaduta o e stata chiusa dal server</td>
+        <td>La riconnessione automatica gestisce questo caso. Verifica che <code>ReconnectPeriod</code> e <code>KeepAliveInterval</code> siano configurati correttamente</td>
+    </tr>
+    <tr>
+        <td><code>Timeout / SocketException</code></td>
+        <td>Il PLC non e raggiungibile in rete</td>
+        <td>Verifica: (1) la rete fisica (cavo, switch), (2) l'indirizzo IP del PLC, (3) la porta 4840 non sia bloccata dal firewall, (4) il server OPC UA sia abilitato nel PLC</td>
+    </tr>
+    <tr>
+        <td><code>BadTooManySessions</code></td>
+        <td>Troppe sessioni aperte contemporaneamente sul PLC</td>
+        <td>Chiudi le sessioni non necessarie. Verifica di chiamare <code>DisconnectAsync()</code> prima di riconnetterti. Il PLC S7-1500 ha un limite di sessioni contemporanee</td>
+    </tr>
+    <tr>
+        <td><code>BadOutOfMemory</code></td>
+        <td>Richiesta troppo grande (troppe variabili in una singola Read)</td>
+        <td>Riduci <code>MaxNodesPerRead</code> (es. da 500 a 200). Il chunking automatico suddividera le richieste in blocchi piu piccoli</td>
+    </tr>
+    <tr>
+        <td><code>BadServiceUnsupported</code></td>
+        <td>Il server PLC non supporta l'operazione richiesta</td>
+        <td>Verifica la versione del firmware del PLC e che il server OPC UA sia aggiornato. Alcune funzionalita avanzate richiedono firmware recenti</td>
+    </tr>
+</table>
+
+<h3>Consigli generali per il debug</h3>
+<ul>
+    <li>Sottoscrivi <strong>sempre</strong> l'evento <code>LogMessage</code> del toolkit: contiene informazioni dettagliate su connessione, errori e diagnostica</li>
+    <li>Usa <code>toolkit.Diagnostics.GetServerStatus()</code> per verificare che il server sia in stato "Running"</li>
+    <li>Usa <code>toolkit.Diagnostics.GetNamespaceTable()</code> per verificare i namespace disponibili</li>
+    <li>Usa <code>toolkit.Diagnostics.PingServer()</code> per un rapido test di raggiungibilita</li>
+    <li>Se un NodeId non funziona, usa <code>toolkit.Browser.BrowseTree()</code> per esplorare l'address space e trovare il NodeId corretto</li>
+    <li>Per problemi di certificati, controlla le directory <code>certificates/rejected/</code>: i certificati rifiutati finiscono li e possono essere spostati in <code>trusted/</code></li>
+</ul>
+
+<div class="warning">
+    <strong>Ricorda:</strong> Il PLC S7-1500 ha un limite di circa 500 nodi per singola chiamata Read/Write. Se superi questo limite senza chunking, otterrai un errore. La libreria OPCdad gestisce il chunking automaticamente, ma se usi la libreria OPC Foundation direttamente, dovrai gestirlo tu.
+</div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Build results
+bin/
+obj/
+build/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet
+packages/
+*.nupkg
+
+# Certificate stores (generated at runtime)
+certificates/
+
+# OS files
+.DS_Store
+Thumbs.db

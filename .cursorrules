@@ -1,0 +1,46 @@
+# OPCdad - Progetto OPC UA in VB.NET
+
+## Panoramica
+Questo progetto contiene due componenti principali:
+1. **OPCdad** (src/OPCdad/): Libreria/toolkit OPC UA completa per VB.NET
+2. **OPCdadApp** (src/OPCdadApp/): Applicazione WPF di esempio che usa OPCdad
+
+## Stack Tecnologico
+- Linguaggio: VB.NET
+- Framework: .NET 10 (net10.0-windows)
+- UI: WPF (Windows Presentation Foundation)
+- OPC UA: OPCFoundation.NetStandard.Opc.Ua.Core/Client 1.5.378.106
+- PLC target: Siemens S7-1500 con TIA Portal V17
+
+## Architettura OPCdad Toolkit
+La classe principale è `OPCdadToolkit` (in OPCdadToolkit.vb), una facade che unifica:
+- `OpcCertificateManager` (Certificates/): gestione certificati X.509, DirectoryCertificateStore
+- `OpcConnectionManager` (Connection/): connessione, discovery, riconnessione automatica
+- `OpcBrowser` (Browse/): navigazione address space
+- `OpcReadWriter` (ReadWrite/): lettura/scrittura con chunking a 500 nodi
+- `OpcSubscriptionManager` (Subscription/): monitoraggio real-time
+- `OpcDiagnostics` (Diagnostics/): stato server
+- `OpcTypeHelper` (Helpers/): mapping tipi Siemens -> CLR
+- `NodeSetReader` (NodeSet/): parser file UANodeSet XML
+
+## Architettura OPCdadApp
+- Application.xaml/vb: entry point WPF
+- Pages/MainWindow: UI principale con TreeView, DataGrid, Tab per Monitor/Unità
+- Pages/CertificateWindow: gestione certificati
+- Models/NodeInfo.vb: metadati nodo OPC UA
+- OpcUa/NodeSetParser.vb: parser XML NodeSet specifico per l'app
+- Config/AppConfig.vb: configurazione (endpoint, timeout, certificati)
+- Utils/Logger.vb: logger con eventi
+
+## Convenzioni
+- Namespace libreria: OPCdad.*
+- Namespace app: OPCdadApp.*
+- Commenti e UI in italiano
+- Tipi Siemens: BOOL, INT, UINT, DINT, UDINT, REAL, BYTE, WORD, DWORD, TIME, STRING
+- File XML (docs/OPCUA.xml): esempio inventato, 53 variabili. Non aggiungere alla repo export di impianti reali
+
+## Note importanti
+- La libreria OPCdad usa DirectoryCertificateStore (portabile, no admin)
+- Batch read chunked a 500 nodi (limite S7-1500)
+- Riconnessione automatica con SessionReconnectHandler (10s)
+- Identità default: anonima

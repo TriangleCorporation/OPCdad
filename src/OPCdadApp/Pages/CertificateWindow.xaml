@@ -1,0 +1,102 @@
+<Window x:Class="OPCdadApp.Pages.CertificateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Gestione Certificati OPC UA"
+        Width="620" Height="650"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Certificato Applicazione -->
+        <GroupBox Grid.Row="0" Header="Certificato Applicazione" Margin="0,0,0,8">
+            <Grid Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Subject:" VerticalAlignment="Center"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="txtSubject" IsReadOnly="True"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Thumbprint:" VerticalAlignment="Center"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="txtThumbprint" IsReadOnly="True"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Validità:" VerticalAlignment="Center"/>
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                    <TextBox x:Name="txtValidFrom" Width="180" IsReadOnly="True"/>
+                    <TextBlock Text=" - " VerticalAlignment="Center"/>
+                    <TextBox x:Name="txtValidTo" Width="180" IsReadOnly="True"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button x:Name="btnGenerate" Content="Genera Nuovo" Width="120" Click="BtnGenerate_Click"/>
+                    <Button x:Name="btnExport" Content="Esporta" Width="90" Click="BtnExport_Click"/>
+                    <Button x:Name="btnDetails" Content="Dettagli" Width="90" Click="BtnDetails_Click"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Certificati Trusted -->
+        <GroupBox Grid.Row="1" Header="Certificati Trusted" Margin="0,0,0,8">
+            <Grid Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="110"/>
+                </Grid.ColumnDefinitions>
+                <ListView Grid.Column="0" x:Name="lvTrusted">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Subject" Width="200" DisplayMemberBinding="{Binding Subject}"/>
+                            <GridViewColumn Header="Issuer" Width="130" DisplayMemberBinding="{Binding Issuer}"/>
+                            <GridViewColumn Header="Scadenza" Width="100" DisplayMemberBinding="{Binding NotAfter}"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <Button x:Name="btnImport" Content="Importa" Click="BtnImport_Click"/>
+                    <Button x:Name="btnRemoveTrusted" Content="Rimuovi" Click="BtnRemoveTrusted_Click"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Certificati Rifiutati -->
+        <GroupBox Grid.Row="2" Header="Certificati Rifiutati" Margin="0,0,0,8">
+            <Grid Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="110"/>
+                </Grid.ColumnDefinitions>
+                <ListView Grid.Column="0" x:Name="lvRejected">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Subject" Width="200" DisplayMemberBinding="{Binding Subject}"/>
+                            <GridViewColumn Header="Issuer" Width="130" DisplayMemberBinding="{Binding Issuer}"/>
+                            <GridViewColumn Header="Scadenza" Width="100" DisplayMemberBinding="{Binding NotAfter}"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <Button x:Name="btnTrust" Content="Rendi Trusted" Click="BtnTrust_Click"/>
+                    <Button x:Name="btnDeleteRejected" Content="Elimina" Click="BtnDeleteRejected_Click"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Auto-accept -->
+        <CheckBox Grid.Row="3" x:Name="chkAutoAccept"
+                  Content="Auto-accetta certificati non trusted (solo test)"
+                  IsChecked="True" Checked="ChkAutoAccept_Changed" Unchecked="ChkAutoAccept_Changed"/>
+    </Grid>
+</Window>
