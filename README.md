@@ -168,6 +168,14 @@ Questi file aiutano gli assistenti AI a comprendere il contesto del progetto, le
 
 ---
 
+## ⚖️ Licenza
+
+**Software proprietario, non open source.** © 2026 Triangle Corporation SRL. Autore: Marco Raineri.
+
+Il codice è visibile solo per consultazione. Senza un accordo scritto non si può usare, copiare, distribuire né **modificare**, e le note di paternità non si possono togliere. Il testo che fa fede è in [`LICENSE`](LICENSE).
+
+---
+
 ## 👤 Autore
 
 Sviluppato da **Marco Raineri** presso **Triangle Corporation**.

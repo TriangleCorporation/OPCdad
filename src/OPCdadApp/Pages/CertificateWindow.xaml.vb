@@ -1,3 +1,6 @@
+' Copyright (c) 2026 Triangle Corporation SRL. Autore: Marco Raineri.
+' Software proprietario: uso e modifiche vietati senza accordo scritto. Vedi LICENSE.
+
 Imports System.Security.Cryptography.X509Certificates
 Imports System.Windows
 Imports Microsoft.Win32

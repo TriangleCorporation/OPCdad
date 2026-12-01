@@ -1,0 +1,56 @@
+LICENZA PROPRIETARIA OPCdad
+
+Copyright (c) 2026 Triangle Corporation SRL. Tutti i diritti riservati.
+Autore: Marco Raineri.
+Titolare dei diritti di utilizzazione economica: Triangle Corporation SRL.
+
+1. NESSUNA LICENZA D'USO
+Il codice, la documentazione e gli esempi di questa repository (il
+"Software") sono resi visibili solo per consultazione. Il Software non è open
+source: la sua pubblicazione non concede alcuna licenza.
+
+2. COSA È VIETATO
+Senza un accordo scritto con Triangle Corporation SRL è vietato:
+a) usare il Software, anche all'interno di un'organizzazione;
+b) copiarlo, distribuirlo, pubblicarlo, venderlo, noleggiarlo, concederlo in
+   sublicenza o incorporarlo, in tutto o in parte, in altri prodotti o servizi;
+c) modificarlo, tradurlo (anche in un altro linguaggio di programmazione),
+   adattarlo o crearne opere derivate. Il divieto comprende la correzione di
+   errori e vale come patto contrario ai sensi dell'art. 64-ter, comma 1, della
+   legge 22 aprile 1941, n. 633;
+d) usarlo per addestrare o perfezionare modelli di intelligenza artificiale.
+
+3. PATERNITÀ
+Restano riservati i diritti morali dell'autore, tra cui il diritto di
+rivendicare la paternità dell'opera e di opporsi a deformazioni o modifiche che
+possano pregiudicarne l'onore o la reputazione (art. 20 della legge 633/1941).
+È vietato:
+a) rimuovere o alterare questa licenza, le note di copyright, il nome
+   dell'autore o quello del titolare, nei sorgenti e nei file compilati;
+b) presentare il Software, o una sua parte, come opera propria o di terzi.
+
+4. ACCORDI SCRITTI
+Chi ha un accordo scritto con Triangle Corporation SRL può fare solo ciò che
+l'accordo consente. Salvo diversa previsione scritta, l'accordo non trasferisce
+la proprietà del Software, non consente di modificarlo e obbliga a conservare
+le note del punto 3 e a riportare nella documentazione del prodotto:
+"Include OPCdad, (c) 2026 Triangle Corporation SRL. Autore: Marco Raineri."
+
+5. DIRITTI NON ESCLUDIBILI
+Restano fermi i diritti che la legge non permette di escludere (tra cui quelli
+degli artt. 64-ter, commi 2 e 3, e 64-quater della legge 633/1941) e quelli che
+i Termini di servizio di GitHub attribuiscono agli utenti della piattaforma,
+limitati alla visualizzazione e al fork all'interno di GitHub.
+
+6. GARANZIE E RESPONSABILITÀ
+Il Software è fornito "così com'è", senza garanzie. Non è stato validato per
+l'uso in produzione e non va usato per funzioni di sicurezza di macchine o
+impianti. Nei limiti consentiti dalla legge, e fatti salvi i casi di dolo o
+colpa grave, il titolare e l'autore non rispondono dei danni che ne derivano.
+
+7. COMPONENTI DI TERZE PARTI
+Le librerie di terze parti, tra cui quelle della OPC Foundation (licenza MIT),
+restano soggette alle rispettive licenze.
+
+8. LEGGE APPLICABILE
+La presente licenza è regolata dalla legge italiana.

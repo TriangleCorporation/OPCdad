@@ -8,6 +8,9 @@
     <AssemblyName>OPCdadApp</AssemblyName>
     <StartupObject>OPCdadApp.App</StartupObject>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Authors>Marco Raineri</Authors>
+    <Company>Triangle Corporation SRL</Company>
+    <Copyright>Copyright (c) 2026 Triangle Corporation SRL. Autore: Marco Raineri.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

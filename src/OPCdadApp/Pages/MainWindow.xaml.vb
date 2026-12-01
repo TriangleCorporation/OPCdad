@@ -1,3 +1,6 @@
+' Copyright (c) 2026 Triangle Corporation SRL. Autore: Marco Raineri.
+' Software proprietario: uso e modifiche vietati senza accordo scritto. Vedi LICENSE.
+
 Imports System.Collections.ObjectModel
 Imports System.Windows
 Imports System.Windows.Controls

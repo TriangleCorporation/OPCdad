@@ -5,7 +5,11 @@
     <RootNamespace></RootNamespace>
     <AssemblyName>OPCdad</AssemblyName>
     <Description>Toolkit completo OPC UA per applicazioni VB.NET - Gestione connessioni, certificati, lettura/scrittura, subscription, browse e diagnostica</Description>
-    <Authors>Triangle Corporation</Authors>
+    <Authors>Marco Raineri</Authors>
+    <Company>Triangle Corporation SRL</Company>
+    <Copyright>Copyright (c) 2026 Triangle Corporation SRL. Autore: Marco Raineri.</Copyright>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <Version>1.0.0</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
@@ -13,6 +17,10 @@
   <ItemGroup>
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Core" Version="1.5.378.106" />
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.378.106" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
   </ItemGroup>
 
 </Project>
