@@ -15,7 +15,16 @@ packages/
 *.nupkg
 
 # Certificate stores (generated at runtime)
-certificates/
+# Non usare «certificates/» da solo: su macOS e Windows git ignora maiuscole e minuscole
+# ed escluderebbe anche i sorgenti in src/OPCdad/Certificates/
+**/certificates/own/
+**/certificates/trusted/
+**/certificates/issuer/
+**/certificates/rejected/
+
+# Chiavi private
+*.pfx
+*.pem
 
 # OS files
 .DS_Store
