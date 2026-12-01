@@ -152,6 +152,7 @@ Namespace OPCdad
         ''' </summary>
         Public Async Function ConnectAsync(endpointUrl As String,
                                            Optional securityMode As MessageSecurityMode = MessageSecurityMode.None) As Task
+            If IsConnected Then Await DisconnectAsync()
             Await _connManager.ConnectAsync(endpointUrl, securityMode)
         End Function
 
@@ -161,6 +162,7 @@ Namespace OPCdad
         Public Async Function ConnectWithCredentialsAsync(endpointUrl As String,
                                                           username As String,
                                                           password As String) As Task
+            If IsConnected Then Await DisconnectAsync()
             Await _connManager.ConnectWithCredentialsAsync(endpointUrl, username, password)
         End Function
 
@@ -187,7 +189,12 @@ Namespace OPCdad
             Dim session = _connManager.Session
             _browser = New OpcBrowser(session)
             _readWriter = New OpcReadWriter(session)
-            _subManager = New OpcSubscriptionManager(session)
+            ' Dopo una riconnessione il gestore resta lo stesso, con i suoi eventi e le sue variabili
+            If _subManager Is Nothing Then
+                _subManager = New OpcSubscriptionManager(session)
+            Else
+                _subManager.Reattach(session)
+            End If
             _diagnostics = New OpcDiagnostics(session)
         End Sub
 

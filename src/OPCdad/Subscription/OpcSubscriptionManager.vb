@@ -21,7 +21,7 @@ Namespace OPCdad.Subscription
     Public Class OpcSubscriptionManager
         Implements IDisposable
 
-        Private ReadOnly _session As Session
+        Private _session As Session
         Private _subscription As Opc.Ua.Client.Subscription
         Private ReadOnly _monitoredItems As New Dictionary(Of String, MonitoredItem)
 
@@ -64,6 +64,7 @@ Namespace OPCdad.Subscription
             End If
 
             _subscription = New Opc.Ua.Client.Subscription(_session.DefaultSubscription) With {
+                .Handle = Me,
                 .PublishingInterval = publishingIntervalMs,
                 .PublishingEnabled = True,
                 .LifetimeCount = 1000,
@@ -203,6 +204,29 @@ Namespace OPCdad.Subscription
             If _subscription IsNot Nothing Then
                 _subscription.SetPublishingMode(enabled)
             End If
+        End Sub
+
+        ''' <summary>
+        ''' Ricollega il gestore dopo una riconnessione. Quando l'SDK ricrea la sessione clona
+        ''' subscription, monitored items e relativi eventi: qui si ripuntano i riferimenti ai cloni.
+        ''' </summary>
+        Friend Sub Reattach(session As Session)
+            _session = session
+            If _subscription Is Nothing Then Return
+
+            _subscription = session.Subscriptions.FirstOrDefault(Function(s) s.Handle Is Me)
+
+            Dim keys = _monitoredItems.Keys.ToHashSet()
+            _monitoredItems.Clear()
+            If _subscription Is Nothing Then
+                RaiseEvent LogMessage(Me, "Subscription non recuperata dopo la riconnessione")
+                Return
+            End If
+
+            For Each item In _subscription.MonitoredItems
+                Dim key = item.StartNodeId.ToString()
+                If keys.Contains(key) Then _monitoredItems(key) = item
+            Next
         End Sub
 
         Private Sub OnNotification(item As MonitoredItem, e As MonitoredItemNotificationEventArgs)
